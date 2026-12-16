@@ -122,6 +122,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .pk{display:flex;gap:2px}
 .hint{margin:0;font-size:14px;line-height:1.35;color:var(--mute);text-align:right}
 #hand{--s:var(--hw);display:flex;flex-direction:column;gap:4px;padding:4px 0 0}
+/* 2つ鳴いて手牌が7枚のときは、引いた牌も同じ列に並ぶので、少し小さくして幅に収める */
+#hand.k2{--s:calc(var(--hw)*.87)}
 .hr{display:flex;align-items:flex-end;gap:2px}
 .h{transition:transform .12s;cursor:pointer}
 .h.sel{transform:translateY(-12px)}
@@ -330,6 +332,9 @@ p.cmp.hti{margin:8px 0 4px}
 .ln{flex:1;font-size:16px}
 .stp{flex:none;width:48px;height:44px;border:2px solid rgba(255,255,255,.3);border-radius:10px;background:rgba(0,0,0,.2);color:var(--ink);font-size:22px;font-weight:700}
 .lv{min-width:1.6em;text-align:center;font-size:20px}
+#set .lrr{display:flex;align-items:center;gap:6px;width:min(62%,250px)}
+#set .lrr input[type=range]{flex:1;width:auto}
+#set .lrr .lv{min-width:2.6em;font-size:18px}
 .lused{margin:4px 0;padding-left:1.2em;font-size:14px}
 #set input[type=range]{width:min(58%,220px);height:44px;accent-color:#e9a531}
 .filebtn{position:relative;display:flex;align-items:center;justify-content:center;min-height:46px;margin:6px 0;border-radius:12px;background:#e9a531;color:#2a1a02;font-weight:700;cursor:pointer}
@@ -486,6 +491,18 @@ p.cmp.hti{margin:8px 0 4px}
 .avw .mp.mp-ase{width:26%;right:-6%;top:-4%}
 .avw .mp.mp-shock{left:4%;right:auto;top:2%;width:38%}
 .avw .mp.mp-kira{width:56%;right:-22%;top:-20%}
+
+/* 横向き（高さの低い画面）：左に河4つ、右に上の帯と自分の手牌を並べる */
+@media (orientation:landscape) and (max-height:600px){
+  #app{max-width:1000px}
+  #title-scr{width:100%;max-width:480px;margin:0 auto}
+  #board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:8px;height:calc(100vh - 8px);height:calc(100dvh - 8px)}
+  #play,#think{grid-column:1;grid-row:1 / span 2;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  #play .ponds{margin-top:0}
+  #top{grid-column:2;grid-row:1}
+  #dock{grid-column:2;grid-row:2;position:static;min-height:0;overflow-y:auto}
+  #board.v-think #dock{box-shadow:none;border-top:0}
+}
 
 </style>
 </head>
@@ -1109,7 +1126,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         let act = await this.agents[cur].onTurn(this.view(cur), opts);
         act = this.validateTurn(cur, act, opts);
         // ラッキー：放銃する牌を切ろうとしたら止めて、ほかの牌を選び直してもらう
-        if (act.type === 'discard' && !P.riichi && this.canLuck(cur, 'deal') && this.dealsIn(cur, act.tile)) {
+        if (act.type === 'discard' && !P.riichi && this.canLuck(cur, 'deal') && this.dealsIn(cur, act.tile) && this.luckRoll()) {
           const safe = opts.legal.filter(id => !this.dealsIn(cur, id));
           if (safe.length) {
             await this.useLuck(cur, 'deal');
@@ -1353,6 +1370,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
 
     // ---- ラッキー（設定した回数だけ使える。当たり牌を狙って引かせることはしない） ----
     canLuck(seat, type) { return !!this.luck && !!this.luck.types[type] && this.luckLeft[seat] > 0; }
+    // ラッキーの場面になったとき、設定した確率で出す（外れても使える回数は減らない）
+    luckRoll() { const r = this.luck && this.luck.rate != null ? +this.luck.rate : 1; return r >= 1 || this.rng() < r; }
     useLuck(seat, type) {
       this.luckLeft[seat]--;
       const e = { seat, type, round: this.roundLabel() };
@@ -1389,7 +1408,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         if (!this.canLuck(seat, 'riichi')) return drawn;
         const c = MJ.counts(P.hand);
         c[drawn >> 2]++;
-        if (MJ.isAgari(c, P.melds.length) || !this.dealsIn(seat, drawn)) return drawn;
+        if (MJ.isAgari(c, P.melds.length) || !this.dealsIn(seat, drawn) || !this.luckRoll()) return drawn;
         const t = this.swapDraw(x => !this.dealsIn(seat, x));
         if (t == null) return drawn;
         await this.useLuck(seat, 'riichi');
@@ -1401,7 +1420,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const k = P.melds.length, c = MJ.counts(P.hand);
       if (MJ.shanten(c, k) !== 1) return drawn;
       c[drawn >> 2]++;
-      if (MJ.shanten(c, k) < 1 || this.rng() >= LUCK_REDRAW_P) return drawn;
+      if (MJ.shanten(c, k) < 1 || this.rng() >= LUCK_REDRAW_P || !this.luckRoll()) return drawn;
       const t = this.swapDraw(() => true);
       if (t == null) return drawn;
       await this.useLuck(seat, 'redraw');
@@ -2145,6 +2164,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     styles: Object.fromEntries(MJ.CHARS.map(c => [c.key, Object.assign({}, c.style)])),
     luck: Object.assign({ me: 0, deal: true, riichi: true, redraw: true }, Object.fromEntries(MJ.CHARS.map(c => [c.key, c.luck]))),
     luckOpen: false,
+    luckRate: 0.7,  // ラッキーの場面で、実際に出る確率（全員まとめて）
     sound: { bgm: 'chuka', se: 'wood', bgmVol: 0.35, seVol: 0.7 },
     fx: 'lots',  // 漫符の感情表現：lots にぎやか／some ひかえめ／off なし
   });
@@ -2329,7 +2349,9 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           ${step('me', 'あなた', `<img class="av sm" src="${MJ.img('me_normal')}" alt="">`)}
           ${MJ.CHARS.map(c => step(c.key, c.name, `<img class="av sm" src="${MJ.img(c.key)}" alt="">`)).join('')}
           <div class="btnrow"><button type="button" class="sbtn" data-luckp="normal">はじめの回数に戻す</button><button type="button" class="sbtn" data-luckp="strong">強敵モード（相手みな＋2回）</button></div>
-          <p class="note">はじめの回数：あなた0回、菊池2回、龍馬0回、ほかの3人は1回。</p>
+          <p class="note">はじめの回数：あなた0回、${MJ.CHARS.map(c => c.short + c.luck + '回').join('、')}。</p>
+          ${this.row('ラッキーが出る確率', `<span class="lrr"><input type="range" min="0" max="1" step="0.1" value="${S.luckRate}" data-range="luckRate" aria-label="ラッキーが出る確率"><b class="lv lrate">${Math.round(S.luckRate * 100)}%</b></span>`)}
+          <p class="note">ラッキーの場面になったとき、この確率で出ます（全員まとめて）。外れても、使える回数は減りません。はじめは70%です。</p>
           <h4>ラッキーの使い方</h4>
           ${LUCK_TYPES.map(([k, name, why]) => this.row(name, this.seg('luck.' + k, [[true, '使う'], [false, '使わない']], L[k])) + `<p class="note">${why}</p>`).join('')}
           <p class="note">「放銃を止める」を使うときは、最後の1回をそのために残しておきます。</p>
@@ -2445,6 +2467,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const t = e.target;
       if (!t.dataset.range) return;
       this.setPath(t.dataset.range, +t.value);
+      if (t.dataset.range === 'luckRate') { const v = t.parentNode.querySelector('.lrate'); if (v) v.textContent = Math.round(+t.value * 100) + '%'; return; }
       MJ.Sound && MJ.Sound.settingsChanged(false);
     }
   }
@@ -2869,14 +2892,20 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       clearTimeout(this.toastT);
       this.toastT = setTimeout(() => el.classList.remove('show'), 2400);
     }
+    // 横向きで高さの低い画面は、左に河・右に手牌の並び（style.css の @media と同じ条件）
+    isLand() { return !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 600px)').matches); }
     fit() {
-      const W = Math.min(document.documentElement.clientWidth || innerWidth, 480);
+      const VW = document.documentElement.clientWidth || innerWidth;
+      const H = document.documentElement.clientHeight || innerHeight;
+      const land = this.isLand();
+      // W は「1列ぶんの幅（左右の余白16pxを含む）」。横向きでは、左右の列それぞれの幅
+      const W = land ? Math.floor((Math.min(VW, 1000) - 16 - 8) / 2) + 16 : Math.min(VW, 480);
       const set = (n, v) => document.documentElement.style.setProperty(n, Math.max(10, v) + 'px');
-      const hw = Math.min(58, Math.floor((W - 32) / 7.4));
+      // 横向きでは、右の列の高さ（上の帯・自分の欄を除いた残り）に手牌2段が収まるようにもする
+      const hw = Math.min(58, Math.floor((W - 32) / 7.4), land ? Math.floor(((H - 8 - 62 - 62 - 10 - 4) * 3) / 8) : 99);
       set('--hw', hw);
       // 河の牌は、横幅と、画面の高さ（上の帯・あなたの手牌を除いた残り）の両方に収まる大きさに
-      const H = document.documentElement.clientHeight || innerHeight;
-      const fixed = 8 + 58 + 3 + 2 * 37 + 6 + (64 + 4 + (2 * hw * 4) / 3 + 4 + 6);
+      const fixed = land ? 8 + 2 * 37 + 6 + 8 : 8 + 58 + 3 + 2 * 37 + 6 + (64 + 4 + (2 * hw * 4) / 3 + 4 + 6);
       set('--pw', Math.max(20, Math.min(34, Math.floor(((W - 22) / 2 - 12) / 6), Math.floor((H - fixed) / 8))));
       set('--bw', Math.min(22, Math.floor((W - 160) / 14.4)));
       set('--om', Math.min(26, Math.floor((W - 160) / 14.4) + 5));
@@ -2897,7 +2926,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const id = ++this.gid;
       const agents = [new Human(this, id)].concat(cpu.map(c => new MJ.AIPlayer(Object.assign({}, c.style, S.styles[c.key] || {}))));
       const L = S.luck;
-      const luck = { counts: [L.me | 0].concat(cpu.map(c => (L[c.key] == null ? 1 : L[c.key]) | 0)), types: { deal: !!L.deal, riichi: !!L.riichi, redraw: !!L.redraw } };
+      const luck = { counts: [L.me | 0].concat(cpu.map(c => (L[c.key] == null ? 1 : L[c.key]) | 0)), types: { deal: !!L.deal, riichi: !!L.riichi, redraw: !!L.redraw }, rate: S.luckRate == null ? 0.7 : +S.luckRate };
       const rules = Object.assign({}, S.rules, { off: S.off.slice() });
       const live = () => this.gid === id;
       this.g = new MJ.Game({ agents, resume, rules, luck, onEvent: (t, d) => (live() ? this.onEvent(t, d).then(v => (live() ? v : HANG())) : HANG()) });
@@ -3289,6 +3318,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     renderControls() {
       if (!this.g || !this.g.players) return;
       $('#hand').innerHTML = this.handHTML();
+      $('#hand').classList.toggle('k2', this.g.players[0].melds.length === 2);
       const acts = this.actsHTML();
       const hint = this.hintText();
       $('#acts').innerHTML = acts || (hint ? `<p class="hint">${hint}</p>` : '');
