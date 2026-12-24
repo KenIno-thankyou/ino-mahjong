@@ -173,6 +173,18 @@ p.cmp.hti{margin:8px 0 4px}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sh b{font:900 30px/1.1 var(--serif)}
 .sh span{font-size:13px;color:var(--mute);text-align:right;line-height:1.35}
+.sh .shr{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.sh .rtm{font-size:15px;color:var(--ink)}
+.sh .rtm b{font:900 30px/1 var(--serif);color:var(--acc);margin:0 2px}
+.why{margin:6px 0 2px;padding-left:1.2em;font-size:14px;line-height:1.55}
+.dnotes{margin:2px 0 8px;padding-left:1.2em;font-size:14px;line-height:1.55}
+.dnotes.all{margin:4px 0 10px}
+.dl.bad{color:#ffb8a6}
+.dl.good{color:#b9f0c7}
+.pat{margin:4px 0}
+.pat>b,.tips>b{font-size:14px;color:var(--acc)}
+.pat ul,.tips ul{margin:2px 0 4px;padding-left:1.2em;font-size:14px;line-height:1.55}
+.tips{margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.06)}
 .lead{font-weight:700}
 .uks{--s:26px;display:flex;flex-wrap:wrap;gap:6px 10px;margin:4px 0 8px}
 .uk{display:inline-flex;align-items:flex-end;gap:2px}
@@ -293,9 +305,9 @@ p.cmp.hti{margin:8px 0 4px}
 .tcast{row-gap:6px}
 
 /* 設定画面 */
-#set{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--felt);padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
-#set[hidden]{display:none}
-#set>*{max-width:460px;margin-left:auto;margin-right:auto}
+#set,#rec{position:fixed;inset:0;z-index:40;overflow-y:auto;background:var(--felt);padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+#set[hidden],#rec[hidden]{display:none}
+#set>*,#rec>*{max-width:460px;margin-left:auto;margin-right:auto}
 .shead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:8px 2px;background:var(--felt);border-bottom:1px solid rgba(255,255,255,.15)}
 .shead h2{margin:0;padding:6px 14px 6px 0;font:900 26px/1.2 var(--serif);color:var(--acc)}
 .sclose{min-height:44px;min-width:88px;border:2px solid rgba(255,255,255,.35);border-radius:12px;background:transparent;color:var(--ink);font-size:17px;font-weight:700}
@@ -504,6 +516,30 @@ p.cmp.hti{margin:8px 0 4px}
   #board.v-think #dock{box-shadow:none;border-top:0}
 }
 
+/* 記録の画面 */
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{display:flex;flex-direction:column;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06)}
+.kpi small{font-size:13px;color:var(--mute)}
+.kpi b{font-size:24px;line-height:1.25}
+.rbar{display:grid;grid-template-columns:2.6em 1fr 3.4em 3.6em;align-items:center;gap:6px;margin:5px 0}
+.rbar small{color:var(--mute);text-align:right}
+.rtrack{height:14px;border-radius:7px;background:rgba(255,255,255,.1);overflow:hidden}
+.rfill{display:block;height:100%;border-radius:7px;background:#e9a531}
+.rfill.r2{background:#9cc7a8}
+.rfill.r3{background:#7fa6cc}
+.rfill.r4{background:#cc8080}
+.ylist{list-style:none;margin:0;padding:0}
+.ylist li{display:flex;justify-content:space-between;gap:8px;padding:6px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+.bigv{margin:4px 0;font-size:30px;font-weight:900}
+.bigv small{margin-left:8px;font-size:15px;font-weight:700;color:var(--mute)}
+.rtab{width:100%;border-collapse:collapse}
+.rtab th,.rtab td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left}
+.rtab th{font-size:13px;color:var(--mute)}
+.rtab td.n{text-align:right}
+.rtab .rk1{color:#ffd54a;font-weight:800}
+.sbtns{display:flex;gap:8px}
+.sbtns .sbtn{flex:1}
+
 </style>
 </head>
 <body>
@@ -515,6 +551,7 @@ p.cmp.hti{margin:8px 0 4px}
     <div class="tcast" id="tcast"></div>
     <button type="button" class="bigbtn" id="start">対局を始める</button>
     <button type="button" class="subbtn" id="opensettings">設定</button>
+    <button type="button" class="subbtn" id="openstats">記録</button>
     <ul class="rules" id="rules"></ul>
     <p class="howto">牌をタップすると選べます。もう一度タップすると捨てます。思考モードにすると、手の進み方や危ない牌が見られます。</p>
   </section>
@@ -535,6 +572,7 @@ p.cmp.hti{margin:8px 0 4px}
 <div id="ov" hidden></div>
 <div id="pop1" class="pop"></div><div id="pop2" class="pop"></div><div id="pop3" class="pop"></div><div id="pop0" class="pop"></div>
 <div id="set" hidden></div>
+<div id="rec" hidden></div>
 <div id="toast" role="status"></div>
 <script>
 globalThis.MJ = globalThis.MJ || {};
@@ -1047,6 +1085,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       this.luck = opt.luck || null;
       this.luckLeft = r && r.luckLeft ? r.luckLeft.slice() : (this.luck ? this.luck.counts.slice() : [0, 0, 0, 0]);
       this.luckLog = r && r.luckLog ? r.luckLog.map(e => Object.assign({}, e)) : [];
+      // 前の局で和了ったコンピューターは、次の局だけラッキーが1回増える（使わなければその局で消える）
+      this.luckBonus = r && r.luckBonus ? r.luckBonus.slice() : [0, 0, 0, 0];
       this.ended = false;
       this.history = [];
       this.players = null;
@@ -1094,7 +1134,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     }
 
     async playKyoku() {
-      this.startState = { scores: this.scores.slice(), roundWind: this.roundWind, kyoku: this.kyoku, honba: this.honba, kyoutaku: this.kyoutaku, dealer: this.dealer, oya0: this.oya0, luckLeft: this.luckLeft.slice(), luckLog: this.luckLog.map(e => Object.assign({}, e)) };
+      this.startState = { scores: this.scores.slice(), roundWind: this.roundWind, kyoku: this.kyoku, honba: this.honba, kyoutaku: this.kyoutaku, dealer: this.dealer, oya0: this.oya0, luckLeft: this.luckLeft.slice(), luckBonus: this.luckBonus.slice(), luckLog: this.luckLog.map(e => Object.assign({}, e)) };
       const wall = Array.from({ length: 136 }, (_, i) => i);
       for (let i = 135; i > 0; i--) { const j = Math.floor(this.rng() * (i + 1)); const t = wall[i]; wall[i] = wall[j]; wall[j] = t; }
       this.wall = wall; this.drawPos = 0; this.liveEnd = 122; this.rinshanCount = 0; this.doraCount = 1; this.seq = 0;
@@ -1369,12 +1409,15 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     }
 
     // ---- ラッキー（設定した回数だけ使える。当たり牌を狙って引かせることはしない） ----
-    canLuck(seat, type) { return !!this.luck && !!this.luck.types[type] && this.luckLeft[seat] > 0; }
+    luckAvail(seat) { return this.luckLeft[seat] + (this.luckBonus ? this.luckBonus[seat] : 0); }
+    canLuck(seat, type) { return !!this.luck && !!this.luck.types[type] && this.luckAvail(seat) > 0; }
     // ラッキーの場面になったとき、設定した確率で出す（外れても使える回数は減らない）
     luckRoll() { const r = this.luck && this.luck.rate != null ? +this.luck.rate : 1; return r >= 1 || this.rng() < r; }
     useLuck(seat, type) {
-      this.luckLeft[seat]--;
+      const bonus = this.luckBonus[seat] > 0;
+      if (bonus) this.luckBonus[seat]--; else this.luckLeft[seat]--;
       const e = { seat, type, round: this.roundLabel() };
+      if (bonus) e.bonus = true;
       this.luckLog.push(e);
       return this.emit('luck', e);
     }
@@ -1416,7 +1459,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       }
       // 1向聴で有効牌を引けなかったとき：もう一度くじを引くだけ（どの牌になるかは選ばない）
       // 「放銃を止める」も使う設定なら、最後の1回はそのために残しておく
-      if (!this.canLuck(seat, 'redraw') || (this.luck.types.deal && this.luckLeft[seat] <= 1)) return drawn;
+      if (!this.canLuck(seat, 'redraw') || (this.luck.types.deal && this.luckAvail(seat) <= 1)) return drawn;
       const k = P.melds.length, c = MJ.counts(P.hand);
       if (MJ.shanten(c, k) !== 1) return drawn;
       c[drawn >> 2]++;
@@ -1455,6 +1498,9 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         dora: this.doraIndicators(), ura: W.riichi && this.rules.ura !== false ? this.uraIndicators() : [],
       };
       this.kyoutaku = 0;
+      // 次の局だけのラッキーのおまけ：和了ったのがコンピューターなら1回
+      this.luckBonus = [0, 0, 0, 0];
+      if (this.luck && this.luck.winBonus && !(this.luck.noBonus || []).includes(winner)) this.luckBonus[winner] = 1;
       this.history.push(rec);
       await this.emit('agari', rec);
       this.nextKyoku(dealerWin, false);
@@ -1472,6 +1518,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         hands: this.players.map((P, s) => (tenpai[s] ? P.hand.slice() : null)),
         melds: this.players.map(P => P.melds.map(cloneMeld)),
       };
+      this.luckBonus = [0, 0, 0, 0];
       this.history.push(rec);
       await this.emit('ryuukyoku', rec);
       this.honba++;
@@ -1942,6 +1989,332 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     return { head: '手を進める場面', body: '相手から強い気配はまだありません。有効牌が多い切り方を優先しましょう。' };
   };
 
+  // ---- 部品9：思考画面の解説（危険度の理由・捨て牌の読み・押し引きの助言）。コンピューターの打ち方には使わない ----
+  // NM[s] は、見ている人から見た呼び名（「上家の漱石」「あなた」など）
+  const KN = k => MJ.kindName(k);
+  const suitOf = k => (k < 27 ? (k / 9) | 0 : -1);
+  const numOf = k => (k % 9) + 1;
+  const same = (a, b) => a < 27 && b < 27 && suitOf(a) === suitOf(b);
+  const agoTxt = n => (n <= 1 ? '直前' : n + '巡前');
+  const doraKinds = v => v.doraIndicators.map(ind => MJ.doraOf(ind >> 2));
+  // 河に出ている枚数（自分の手牌は数えない）
+  const seenOut = (v, k) => {
+    let n = 0;
+    v.rivers.forEach(r => r.forEach(e => { if (!e.called && (e.tile >> 2) === k) n++; }));
+    v.melds.forEach(ms => ms.forEach(m => m.tiles.forEach(id => { if ((id >> 2) === k) n++; })));
+    v.doraIndicators.forEach(id => { if ((id >> 2) === k) n++; });
+    return n;
+  };
+  // 鳴いたあとに切った牌の印（河の何番目か → 鳴きの種類）
+  const callDiscards = (v, o) => {
+    const out = new Map(), all = [];
+    v.rivers.forEach(r => r.forEach(e => all.push(e)));
+    v.rivers[o].forEach((e, i) => {
+      const prev = all.find(x => x.seq === e.seq - 1 && x.called);
+      if (!prev) return;
+      const m = v.melds[o].find(mm => mm.called === prev.tile);
+      if (m && (m.type === 'chi' || m.type === 'pon')) out.set(i, m.type);
+    });
+    return out;
+  };
+  // 終わりから数えて、ツモ切りが何回続いているか
+  const tsumogiriRun = r => { let n = 0; for (let i = r.length - 1; i >= 0 && r[i].tsumogiri; i--) n++; return n; };
+  // 相手 o の立直より後に、ほかの人が o に通っていない牌を手出しで押したか（o の危険牌を押している）
+  const pushedAgainst = (v, p, o) => {
+    if (!v.riichi[o]) return 0;
+    const rs = v.riichiSeq[o];
+    let n = 0;
+    v.rivers[p].forEach(e => {
+      if (e.seq <= rs) return;
+      const k = e.tile >> 2;
+      const safeNow = v.rivers[o].some(x => x.seq < e.seq && (x.tile >> 2) === k) || v.rivers.some(r => r.some(x => x.seq > rs && x.seq < e.seq && (x.tile >> 2) === k));
+      if (safeNow) return;
+      if (k >= 27) { if (seenOut(v, k) >= 2) return; } else {
+        const nn = numOf(k);
+        const sjSafe = x => v.rivers[o].some(y => y.seq < e.seq && (y.tile >> 2) === x);
+        const lo = nn - 3 >= 1 ? sjSafe(k - 3) : true, hi = nn + 3 <= 9 ? sjSafe(k + 3) : true;
+        if (lo && hi) return;
+      }
+      n++;
+    });
+    return n;
+  };
+  // 早い立直か（河の6枚目までに立直）
+  const riichiTurn = (v, o) => { const i = v.rivers[o].findIndex(e => e.riichi); return i >= 0 ? i + 1 : 0; };
+  // 序盤（6枚目まで）に切った数牌の色
+  const earlySuits = (v, o) => {
+    const early = v.rivers[o].slice(0, 6).map(e => e.tile >> 2).filter(k => k < 27);
+    const cnt = [0, 0, 0]; early.forEach(k => cnt[suitOf(k)]++);
+    return { cnt, n: early.length };
+  };
+  const SUITS = ['萬子', '筒子', '索子'];
+  // 染め手の読み：序盤に2色の数牌だけを切り、残りの1色をほとんど切っていない
+  const flushRead = (v, o) => {
+    const all = v.rivers[o];
+    const ri = all.findIndex(e => e.riichi);
+    const r = ri >= 0 ? all.slice(0, ri + 1) : all;  // 立直のあとはツモ切りしかできないので読まない
+    if (r.length < 6) return null;
+    const { cnt, n } = earlySuits(v, o);
+    if (n < 4) return null;
+    const miss = [0, 1, 2].filter(su => cnt[su] === 0);
+    if (miss.length !== 1) return null;
+    const x = miss[0];
+    if (v.melds[o].some(m => m.kind < 27 && suitOf(m.kind) !== x)) return null;
+    const later = r.slice(6).filter(e => !e.tsumogiri).map(e => e.tile >> 2);  // 中盤に手から切った牌
+    const cutX = later.filter(k => k < 27 && suitOf(k) === x).length, cutZ = later.filter(k => k >= 27).length;
+    return { x, others: [0, 1, 2].filter(su => su !== x), cutting: cutX + cutZ > 0, cutX, cutZ, riichi: ri >= 0 };
+  };
+  // マンピンソーの法則（鳴き読み）：鳴いている数牌が2色なら、残りの1色で待っていることが多い
+  const manpinso = (v, o) => {
+    const su = new Set(v.melds[o].filter(m => m.kind < 27 && m.type !== 'ankan').map(m => suitOf(m.kind)));
+    if (su.size !== 2) return null;
+    return { called: [...su], rest: [0, 1, 2].find(s => !su.has(s)) };
+  };
+
+  // 選んだ牌が、相手 o にとってどうか（だれの、どの捨て牌に対して何なのか）
+  T.dangerNotes = (v, me, o, kind, vis, NM) => {
+    const out = [], R = v.rivers[o], who = NM[o];
+    let li = -1;
+    R.forEach((e, i) => { if ((e.tile >> 2) === kind) li = i; });
+    if (li >= 0) return [{ lv: 0, t: `${who}が${agoTxt(R.length - li)}に${KN(kind)}を捨てています。現物なので、${who}には当たりません。` }];
+    if (v.riichi[o]) {
+      const rs = v.riichiSeq[o];
+      let passer = -1;
+      v.rivers.forEach((r, s) => r.forEach(e => { if (e.seq > rs && (e.tile >> 2) === kind) passer = s; }));
+      if (passer >= 0) return [{ lv: 0, t: `${who}の立直のあとに、${NM[passer]}が${KN(kind)}を切って通っています。立直したあとは見逃すとフリテンになるので、${who}には当たりません。` }];
+    }
+    const safe = T.safeKinds(v, o);
+    const decl = R.find(e => e.riichi);
+    const dk = decl ? decl.tile >> 2 : -1;
+    if (kind >= 27) {
+      const yh = kind >= 31 || kind === v.seatWinds[o] || kind === v.roundWindKind;
+      if (yh && vis[kind] <= 1 && !v.riichi[o]) out.push({ lv: 2, t: `${KN(kind)}は${who}にとって役牌です。対子で持たれていると、鳴かれたりシャンポン待ちで当たったりします。` });
+      return out;
+    }
+    const n = numOf(kind);
+    const sj = [];
+    if (n - 3 >= 1 && safe.has(kind - 3)) sj.push(kind - 3);
+    if (n + 3 <= 9 && safe.has(kind + 3)) sj.push(kind + 3);
+    const needBoth = n >= 4 && n <= 6;
+    const full = needBoth ? sj.length === 2 : sj.length === 1;
+    let danger = false;
+    if (full) {
+      out.push({ lv: 1, t: `${who}に通っている${sj.map(KN).join('・')}のスジです。${who}の両面待ちには当たりません（単騎・シャンポン・カンチャンには注意）。` });
+      if (dk >= 0 && sj.includes(dk)) { out.push({ lv: 3, t: `ただし${KN(dk)}は${who}の立直宣言牌です。宣言牌のスジは、カンチャン待ちなどの「スジ引っかけ」が比較的多いので注意しましょう。` }); danger = true; }
+    } else if (sj.length) out.push({ lv: 2, t: `片スジです（${who}に通っている${KN(sj[0])}のスジ）。もう片側の両面待ちには当たることがあります。` });
+    // その両面待ちが、もう片方の牌が通っていて、ありえないか
+    const ruled = partner => safe.has(partner);
+    // 立直の宣言牌のマタギ筋
+    if (dk >= 0 && dk < 27 && same(dk, kind) && [-2, -1, 1, 2].includes(n - numOf(dk)) && !full) {
+      const d = numOf(dk), base = kind - n + 1;
+      const pairs = [[d - 2, d + 1], [d - 1, d + 2]].filter(([a, b]) => a >= 1 && b <= 9 && (a === n || b === n) && !ruled(base + (a === n ? b : a) - 1)).map(([a, b]) => a + '-' + b);
+      if (pairs.length) {
+        out.push({ lv: 3, t: `${who}の立直宣言牌（${KN(dk)}）のマタギ筋です。宣言牌のとなりを使った両面待ち（${pairs.join('・')}）が残っていることがあるので危険寄りです。` });
+        danger = true;
+      }
+    }
+    // 間四ケン（X と X+5 を切っている → X+1・X+4 が危ない）
+    const kinds = R.map(e => e.tile >> 2);
+    for (const x of new Set(kinds)) {
+      if (full || !same(x, kind) || numOf(x) > 4 || !kinds.includes(x + 5)) continue;
+      if ((kind === x + 1 && !ruled(x + 4)) || (kind === x + 4 && !ruled(x + 1))) {
+        out.push({ lv: 3, t: `${who}の${KN(x)}と${KN(x + 5)}の裏スジが重なる「間四ケン」です。${numOf(x) + 1}-${numOf(x) + 4}の両面待ちが残りやすいので危険寄りです。` });
+        danger = true;
+      }
+    }
+    // 立直の前に切った牌の裏スジ（X を切って X+1・X+4 か X−1・X−4 の両面が残る形）
+    if (decl && !full) {
+      const di = R.indexOf(decl);
+      for (const e of R.slice(Math.max(0, di - 2), di)) {
+        const x = e.tile >> 2;
+        if (!same(x, kind) || x === kind) continue;
+        const xn = numOf(x);
+        if ((kind === x + 1 && xn + 4 <= 9 && !ruled(x + 4)) || (kind === x + 4 && xn + 4 <= 9 && !ruled(x + 1)) || (kind === x - 1 && xn - 4 >= 1 && !ruled(x - 4)) || (kind === x - 4 && xn - 4 >= 1 && !ruled(x - 1))) {
+          out.push({ lv: 3, t: `${who}が立直の少し前に切った${KN(x)}の裏スジです。${KN(x)}を切って両面を残した形（危険寄り）が考えられます。` });
+          danger = true; break;
+        }
+      }
+    }
+    // チー出しのソバテン
+    const cd = callDiscards(v, o);
+    for (const [i, type] of cd) {
+      const x = R[i].tile >> 2;
+      if (type === 'chi' && same(x, kind) && Math.abs(numOf(x) - n) <= 2 && x !== kind) {
+        out.push({ lv: 3, t: `${who}がチーしたあとに切った${KN(x)}のそば（ソバテン）です。鳴いたあとの捨て牌のまわりは、待ちになりやすいので注意。` });
+        danger = true; break;
+      }
+    }
+    // 序盤に切った牌のそば（危ない理由がほかにないときだけ）
+    if (!danger && !full) {
+      const ei = R.slice(0, 5).findIndex(e => { const x = e.tile >> 2; return same(x, kind) && x !== kind && Math.abs(numOf(x) - n) <= 2; });
+      if (ei >= 0) out.push({ lv: 1, t: `${who}が序盤（${ei + 1}巡目）に切った${KN(R[ei].tile >> 2)}のそばです。序盤に手放した牌のまわりは持っていないことが多く、比較的安全と考えられます。` });
+    }
+    // 字牌を切っての立直：いい形が残っていることが多い
+    if (dk >= 27 && !full) out.push({ lv: 2, t: `${who}は字牌（安全牌）を切って立直しています。両面などの順子待ちが多いので、スジでない数牌は警戒しましょう。` });
+    return out;
+  };
+
+  // 相手を問わない理由（合わせ打ち・字牌の見え方・壁・ドラそば・赤ドラ）
+  T.dangerCommon = (v, me, kind, vis, NM) => {
+    const out = [];
+    // 合わせ打ち：いちばん新しい捨て牌が上家のもので、同じ牌
+    let last = null, lastSeat = -1;
+    v.rivers.forEach((r, s) => r.forEach(e => { if (!last || e.seq > last.seq) { last = e; lastSeat = s; } }));
+    const kami = (me + 3) % 4;
+    if (last && lastSeat === kami && (last.tile >> 2) === kind && v.hand.length % 3 === 2) {
+      out.push({ lv: 0, t: `${KN(kind)}は直前に${NM[kami]}が切りました。合わせ打ちです。この巡はだれにも当たりません（見逃した人は、次の自分の番まではロンできません：同巡内フリテン）。` });
+    }
+    if (kind >= 27) {
+      const s = vis[kind], out0 = seenOut(v, kind);
+      if (s >= 4) out.push({ lv: 0, t: `${KN(kind)}は4枚とも見えています。この牌で当たる人はいません。` });
+      else if (s === 3) out.push({ lv: 1, t: `${KN(kind)}は3枚見えています。待ちは単騎（か国士無双）だけなので、ほぼ安全です。` });
+      else if (s === 2) out.push({ lv: 2, t: `${KN(kind)}は2枚見えています。残りの2枚をだれかが対子で持っていると、シャンポン待ちで当たることがあります。` });
+      if (out0 === 0) {
+        const late = v.remaining <= 24;
+        out.push({ lv: late ? 3 : 2, t: `${KN(kind)}はまだ1枚も場に出ていない「生牌（ションパイ）」です。${late ? '終盤まで出ていない生牌は、だれかが対子や暗刻で持っていることが多いので危険寄りです。' : '序盤なら、まだそれほど気にしなくて大丈夫です。'}` });
+      }
+      return out;
+    }
+    const n = numOf(kind);
+    // 壁（ノーチャンス）・ワンチャンス：両面待ちに必要なとなりの牌の見え方
+    const sides = [];
+    if (n >= 4) sides.push(kind - 1);
+    if (n <= 6) sides.push(kind + 1);
+    if (sides.length) {
+      const m = Math.min(...sides.map(a => vis[a]));
+      const names = sides.map(KN).join('と');
+      if (m >= 4) out.push({ lv: 1, t: `${names}が4枚とも見えています（壁）。${KN(kind)}は両面待ちでは当たりません（ノーチャンス）。単騎・シャンポン・カンチャンには注意。` });
+      else if (m === 3) out.push({ lv: 1, t: `${names}が3枚ずつ見えています（ワンチャンス）。${KN(kind)}が両面待ちで当たる見込みは低めです。` });
+    }
+    // ドラそば
+    for (const d of doraKinds(v)) {
+      if (d < 27 && same(d, kind) && d !== kind && Math.abs(numOf(d) - n) <= 2) { out.push({ lv: 2, t: `ドラ（${KN(d)}）のそばです。ドラを使った形で待たれやすいので、少し危険寄りです。` }); break; }
+    }
+    // 赤ドラのまたぎスジ（赤5が見えていないとき、3・6と4・7）
+    if (MJ.akaOn && [3, 4, 6, 7].includes(n)) {
+      const red = suitOf(kind) * 9 + 4;
+      let seen = v.hand.some(id => (id >> 2) === red && MJ.isRedId(id));
+      v.rivers.forEach(r => r.forEach(e => { if (MJ.isRedId(e.tile) && (e.tile >> 2) === red) seen = true; }));
+      v.melds.forEach(ms => ms.forEach(m => m.tiles.forEach(id => { if (MJ.isRedId(id) && (id >> 2) === red) seen = true; })));
+      v.doraIndicators.forEach(id => { if (MJ.isRedId(id) && (id >> 2) === red) seen = true; });
+      if (!seen) out.push({ lv: 2, t: `赤ドラのまたぎスジです。まだ見えていない赤5（${SUITS[suitOf(kind)]}）を使った両面（4-5・5-6）は、3-6・4-7で待つので危険寄りです。` });
+    }
+    return out;
+  };
+
+  // 捨て牌の読み（捨て牌相）とツモ切りの続き具合
+  T.riverRead = (v, o, NM) => {
+    const R = v.rivers[o], lines = [];
+    const run = tsumogiriRun(R);
+    if (R.length >= 5 && !v.melds[o].length) {
+      const early = R.slice(0, 6).map(e => e.tile >> 2);
+      const yao = early.filter(MJ.isYaochu).length, mid = early.filter(k => k < 27 && numOf(k) >= 3 && numOf(k) <= 7).length;
+      if (yao >= 4) lines.push('序盤は字牌や1・9から切っています（ふつうの手組み。平和・タンヤオ寄り）。');
+      else if (mid >= 3) lines.push('序盤から真ん中の牌（3〜7）を切っています。チャンタ・七対子・染め手など、変わった手の可能性があります。');
+    }
+    const fr = flushRead(v, o);
+    if (fr) {
+      lines.push(`序盤は${fr.others.map(su => SUITS[su]).join('と')}の数牌だけを切っています。${SUITS[fr.x]}を集めている（染め手）かもしれません。`);
+      if (fr.cutting) lines.push(`中盤から${[fr.cutX ? SUITS[fr.x] : '', fr.cutZ ? '字牌' : ''].filter(Boolean).join('や')}を手から切り始めました。染め手なら、聴牌が近い合図です。`);
+    }
+    const rt = riichiTurn(v, o);
+    if (v.riichi[o] && rt) {
+      const d = R[rt - 1].tile >> 2;
+      lines.push(`${rt}巡目に立直${rt <= 6 ? '（早い立直）' : ''}。宣言牌は${KN(d)}${d >= 27 ? '（字牌＝安全牌を残しての立直なので、いい形の両面待ちが多い）' : '（宣言牌のマタギ筋・スジ引っかけに注意）'}。`);
+    }
+    const mp = manpinso(v, o);
+    if (mp) lines.push(`鳴いているのは${mp.called.map(su => SUITS[su]).join('と')}です。残りの${SUITS[mp.rest]}で待っていることが多いと言われます（マンピンソーの法則）。`);
+    const cd = callDiscards(v, o);
+    for (const [i, type] of cd) if (type === 'chi') { lines.push(`チーのあとに${KN(R[i].tile >> 2)}を切りました（チー出しのまわりは待ちになりやすい）。`); break; }
+    let lastT = -1;
+    for (let i = R.length - 1; i >= 0; i--) if (!R[i].tsumogiri) { lastT = i; break; }
+    return { lines, run, lastTedashi: lastT >= 0 ? { kind: R[lastT].tile >> 2, ago: R.length - lastT } : null };
+  };
+
+  // 押し引きの助言（格言の説明つき）。大事な順に並べる
+  T.adviceNotes = (v, me, ctx, NM) => {
+    const out = [], opp = [0, 1, 2, 3].filter(o => o !== me);
+    const rch = opp.filter(o => v.riichi[o]);
+    const dk = doraKinds(v);
+    const c = MJ.counts(v.hand);
+    if (rch.length >= 2) out.push({ p: 10, t: `立直が${rch.length}人です。両方に通る現物を優先して、無理をせず凌ぎましょう。` });
+    for (const o of rch) {
+      const rt = riichiTurn(v, o);
+      if (rt && rt <= 6 && ctx.minS >= 1) out.push({ p: 9, t: `${NM[o]}の早い立直です（${rt}巡目）。待ちが読みにくく高い手も多いので、対子や暗刻の牌を切って凌ぐことも考えてください（対子落としなら2巡、暗刻なら3巡安全に切れます）。` });
+      const d = rt ? v.rivers[o][rt - 1].tile >> 2 : -1;
+      if (d >= 27) out.push({ p: 6, t: `${NM[o]}は安全牌（字牌）を切って立直しています。順子（両面）の待ちを警戒してください。` });
+    }
+    // ドラポンに勝負している人がいる
+    for (const o of opp) {
+      const dm = v.melds[o].find(m => (m.type === 'pon' || m.type === 'minkan' || m.type === 'kakan') && dk.includes(m.kind));
+      if (!dm) continue;
+      let callSeq = -1;
+      v.rivers.forEach(r => r.forEach(e => { if (e.tile === dm.called) callSeq = e.seq; }));
+      for (const p of opp) {
+        if (p === o) continue;
+        const pushes = v.rivers[p].filter(e => e.seq > callSeq && !e.tsumogiri && (e.tile >> 2) < 27 && numOf(e.tile >> 2) >= 3 && numOf(e.tile >> 2) <= 7 && !v.rivers[o].some(x => x.seq < e.seq && (x.tile >> 2) === (e.tile >> 2))).length;
+        if (callSeq >= 0 && (pushes >= 2 || v.riichi[p])) {
+          out.push({ p: 8, t: `${NM[o]}のドラポン（${KN(dm.kind)}）に、${NM[p]}は勝負しています。2人を相手にするのは危ないので、ベタオリも考慮に入れてください。` });
+          break;
+        }
+      }
+    }
+    // ツモ切りが続き、立直者の危険牌も押している
+    for (const o of opp) {
+      if (v.riichi[o]) continue;
+      const run = tsumogiriRun(v.rivers[o]);
+      if (run < 4) continue;
+      const pushedOn = rch.find(p => pushedAgainst(v, o, p) > 0);
+      if (pushedOn != null) out.push({ p: 8, t: `${NM[o]}は${run}巡ほどツモ切りが続き、${NM[pushedOn]}の危険牌も押しています。テンパイの可能性が高いので警戒してください。` });
+      else if (v.melds[o].length || v.rivers[o].length >= 9) out.push({ p: 5, t: `${NM[o]}はツモ切りが${run}回続いています。手が止まっている（テンパイしている）かもしれません。` });
+    }
+    // 染め手の色の切り出し
+    for (const o of opp) {
+      const fr = flushRead(v, o);
+      if (fr && fr.riichi) { out.push({ p: 7, t: `${NM[o]}は序盤に${fr.others.map(su => SUITS[su]).join('・')}の数牌だけを切って立直しています。${SUITS[fr.x]}の染め手での立直かもしれません。${SUITS[fr.x]}と字牌に注意しましょう。` }); continue; }
+      if (fr && fr.cutting) out.push({ p: 7, t: `${NM[o]}は序盤に${fr.others.map(su => SUITS[su]).join('・')}の数牌だけが切られ、中盤から${[fr.cutX ? SUITS[fr.x] : '', fr.cutZ ? '字牌' : ''].filter(Boolean).join('と')}が切られています。${SUITS[fr.x]}の染め手が、そろそろ聴牌していそうです。${SUITS[fr.x]}と字牌に注意しましょう。` });
+    }
+    // マンピンソーの法則
+    for (const o of opp) {
+      const mp = manpinso(v, o);
+      if (mp) out.push({ p: 6, t: `${NM[o]}は${mp.called.map(su => SUITS[su]).join('と')}を鳴いています。マンピンソーの法則（鳴いた2色以外の色で待つことが多い）から、${SUITS[mp.rest]}に注意しましょう。` });
+    }
+    // 役牌のみかもしれない安い鳴き
+    if (ctx.minS <= 1) {
+      for (const o of opp) {
+        const ms = v.melds[o];
+        if (ms.length !== 1 || v.riichi[o]) continue;
+        const m = ms[0];
+        const yh = m.type !== 'chi' && (m.kind >= 31 || m.kind === v.seatWinds[o] || m.kind === v.roundWindKind);
+        const doraIn = m.tiles.some(id => dk.includes(id >> 2) || MJ.isRedId(id));
+        if (yh && !doraIn && !flushRead(v, o)) out.push({ p: 4, t: `${NM[o]}は${KN(m.kind)}を鳴いていますが、${KN(m.kind)}のみ（安い手）かもしれません。形式聴牌を目指して勝負してみてもいいと思います。` });
+      }
+    }
+    // 1向聴だけど立直のみ
+    if (ctx.minS === 1 && !v.myMelds.length && ctx.value <= 1 && MJ.YAOCHU.some(x => c[x] > 0) && opp.some(o => T.threat(v, o) >= 0.3)) {
+      out.push({ p: 7, t: '1向聴ですが、今のところ聴牌しても立直のみです（ドラも役もありません）。安全牌を探すことも考えましょう。' });
+    }
+    // 終盤の生牌（自分が持っている三元牌・風牌）
+    if (v.remaining <= 24) {
+      for (let k = 27; k < 34; k++) {
+        if (!c[k] || seenOut(v, k) > 0) continue;
+        out.push({ p: 5, t: `終盤になっても、まだ${KN(k)}が場に1枚も出ていません。だれかが対子や暗刻で持っているかもしれないので、切るときは注意しましょう（終盤の生牌は危険）。` });
+        break;
+      }
+    }
+    // マンピンソーの法則（速さの読み）：1・9・字牌のあと、3色の真ん中の牌が早めに出ている
+    for (const o of opp) {
+      const R = v.rivers[o];
+      if (R.length < 6 || R.length > 9 || v.riichi[o] || v.melds[o].length) continue;
+      const ks = R.map(e => e.tile >> 2);
+      if (ks.slice(0, 3).every(MJ.isYaochu)) {
+        const midSuits = new Set(ks.slice(3).filter(k => k < 27 && numOf(k) >= 3 && numOf(k) <= 7).map(suitOf));
+        if (midSuits.size === 3) out.push({ p: 3, t: `${NM[o]}は1・9・字牌のあとに、萬子・筒子・索子の真ん中の牌が早めに出ています。手が早い合図です（土田プロのマンピンソーの法則）。立直に備えましょう。` });
+      }
+    }
+    return out.sort((a, b) => b.p - a.p).slice(0, 4).map(x => x.t);
+  };
+
   // 部品8：選んだ牌について気をつけること
   T.warnings = (v, sel, best, id) => {
     const w = [];
@@ -2157,14 +2530,14 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   const BGM_ENV = [['water', '水の音'], ['fire', '火の音'], ['birds', '鳥の声']];
   const BGM = BGM_SONG.concat(BGM_ENV);
   const defaults = () => ({
-    v: 4,
+    v: 5,
     rules: { length: 'tonnan', startScore: 25000, aka: true, kuitan: true, ura: true, tobi: true, kiriage: false, agariYame: true },
     off: [],
     seats: ['auto', 'auto', 'auto'],
     styles: Object.fromEntries(MJ.CHARS.map(c => [c.key, Object.assign({}, c.style)])),
     luck: Object.assign({ me: 0, deal: true, riichi: true, redraw: true }, Object.fromEntries(MJ.CHARS.map(c => [c.key, c.luck]))),
     luckOpen: false,
-    luckRate: 0.7,  // ラッキーの場面で、実際に出る確率（全員まとめて）
+    luckRate: 0.6,  // ラッキーの場面で、実際に出る確率（全員まとめて）
     sound: { bgm: 'chuka', se: 'wood', bgmVol: 0.35, seVol: 0.7 },
     fx: 'lots',  // 漫符の感情表現：lots にぎやか／some ひかえめ／off なし
   });
@@ -2209,7 +2582,9 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         const so = saved.sound || {};
         if ((so.bgm == null || so.bgm === 'off') && (so.bgmVol == null || so.bgmVol === 0.5)) { S.sound.bgm = 'chuka'; S.sound.bgmVol = 0.35; }
       }
-      S.v = 4;
+      // 2026年12月25日、ラッキーのはじめの確率を70%から60%に下げた。前のはじめの値のままなら、新しい値にそろえる
+      if (saved && (saved.v | 0) < 5 && saved.luckRate === 0.7) S.luckRate = 0.6;
+      S.v = 5;
       if (S.sound.bgm === 'nature') S.sound.bgm = 'water';
       if (!BGM.some(([k]) => k === S.sound.bgm)) S.sound.bgm = 'off';
       S.off = S.off.filter(n => MJ.YAKU_GROUPS.some(([, l]) => l.includes(n)));
@@ -2351,7 +2726,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           <div class="btnrow"><button type="button" class="sbtn" data-luckp="normal">はじめの回数に戻す</button><button type="button" class="sbtn" data-luckp="strong">強敵モード（相手みな＋2回）</button></div>
           <p class="note">はじめの回数：あなた0回、${MJ.CHARS.map(c => c.short + c.luck + '回').join('、')}。</p>
           ${this.row('ラッキーが出る確率', `<span class="lrr"><input type="range" min="0" max="1" step="0.1" value="${S.luckRate}" data-range="luckRate" aria-label="ラッキーが出る確率"><b class="lv lrate">${Math.round(S.luckRate * 100)}%</b></span>`)}
-          <p class="note">ラッキーの場面になったとき、この確率で出ます（全員まとめて）。外れても、使える回数は減りません。はじめは70%です。</p>
+          <p class="note">ラッキーの場面になったとき、この確率で出ます（全員まとめて）。外れても、使える回数は減りません。はじめは60%です。前の局で和了ったコンピューターは、次の局だけ1回増えます（使わなければ、その局で消えます）。</p>
           <h4>ラッキーの使い方</h4>
           ${LUCK_TYPES.map(([k, name, why]) => this.row(name, this.seg('luck.' + k, [[true, '使う'], [false, '使わない']], L[k])) + `<p class="note">${why}</p>`).join('')}
           <p class="note">「放銃を止める」を使うときは、最後の1回をそのために残しておきます。</p>
@@ -2366,7 +2741,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const rows = g.luckLog.length
         ? g.luckLog.map(e => `<li>${e.round}：${this.ui.nm(e.seat)}（${MJ.LUCK_NAMES[e.type]}）</li>`).join('')
         : '<li>まだ使われていません</li>';
-      const left = [0, 1, 2, 3].map(s => `${this.ui.nm(s)} 残り${g.luckLeft[s]}回`).join('・');
+      const left = [0, 1, 2, 3].map(s => `${this.ui.nm(s)} 残り${g.luckLeft[s]}回${g.luckBonus && g.luckBonus[s] ? '（この局は＋1）' : ''}`).join('・');
       return `<h4>この半荘のラッキー</h4><ul class="lused">${rows}</ul><p class="note">${left}</p>`;
     }
     setPath(path, val) {
@@ -2694,6 +3069,117 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   };
 })(globalThis.MJ = globalThis.MJ || {});
 
+/* ===== 対局の記録（このスマホの、このページの中だけに残す） ===== */
+(function (MJ) {
+  'use strict';
+  const KEY = 'mj-stats-v1';
+  const $ = s => document.querySelector(s);
+  const num = n => Math.round(n).toLocaleString('ja-JP');
+  const pctTxt = (a, b) => (b ? Math.round((a / b) * 1000) / 10 + '%' : '—');
+  const blank = () => ({ v: 1, games: 0, ranks: [0, 0, 0, 0], scoreSum: 0, hands: 0, wins: 0, tsumo: 0, ron: 0, dealIns: 0, riichi: 0, riichiWins: 0, yaku: {}, yakuman: [], best: null, recent: [] });
+  const load = () => {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return Object.assign(blank(), s); } catch (e) { /* 読めないときは空から */ }
+    return blank();
+  };
+  const save = st => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { /* 保存できない環境では記録しない */ } };
+  // 1対局のあいだの数（対局が最後まで終わったときだけ、記録に足す）
+  const newGame = () => ({ hands: 0, wins: 0, tsumo: 0, ron: 0, dealIns: 0, riichi: 0, riichiWins: 0, yaku: {}, yakuman: [], best: null });
+  const DORA = /^(ドラ|赤ドラ|裏ドラ)/;
+  const today = () => { const d = new Date(); return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate(); };
+
+  MJ.Stats = {
+    newGame,
+    // 和了・放銃・流局を、1対局ぶんの数に足す
+    onAgari(gs, d, myRiichi) {
+      gs.hands++;
+      if (d.winner === 0) {
+        gs.wins++;
+        if (d.tsumo) gs.tsumo++; else gs.ron++;
+        if (myRiichi) gs.riichiWins++;
+        const r = d.result;
+        if (r.yakuman) gs.yakuman.push({ name: (r.yaku || []).map(y => y.name).join('・') || r.limit, date: today() });
+        for (const y of r.yaku || []) if (!DORA.test(y.name)) gs.yaku[y.name] = (gs.yaku[y.name] || 0) + 1;
+        const pts = r.pay ? r.pay.total : 0;
+        if (!gs.best || pts > gs.best.points) gs.best = { points: pts, limit: r.limit || '', han: r.han, fu: r.fu, yakuman: !!r.yakuman, yaku: (r.yaku || []).map(y => y.name + (y.han && !r.yakuman ? y.han + '翻' : '')), tsumo: !!d.tsumo, round: d.round, date: today() };
+      } else if (!d.tsumo && d.from === 0) gs.dealIns++;
+    },
+    onRyuu(gs) { gs.hands++; },
+    commit(gs, rank, score, info) {
+      const st = load();
+      st.games++; st.ranks[rank]++; st.scoreSum += score;
+      for (const k of ['hands', 'wins', 'tsumo', 'ron', 'dealIns', 'riichi', 'riichiWins']) st[k] += gs[k];
+      for (const [k, n] of Object.entries(gs.yaku)) st.yaku[k] = (st.yaku[k] || 0) + n;
+      st.yakuman = st.yakuman.concat(gs.yakuman).slice(-30);
+      if (gs.best && (!st.best || gs.best.points > st.best.points)) st.best = gs.best;
+      st.recent.unshift({ date: today(), rank, score, len: info.len, cast: info.cast });
+      st.recent = st.recent.slice(0, 10);
+      save(st);
+      return st;
+    },
+    clear() { try { localStorage.removeItem(KEY); } catch (e) { /* 消せない環境では何もしない */ } },
+    load,
+  };
+
+  // 記録の画面（タイトルの「記録」から開く）
+  MJ.StatsSheet = class {
+    constructor() {
+      this.el = $('#rec');
+      this.ask = false;
+      this.el.addEventListener('click', e => {
+        if (e.target.closest('[data-close]')) { this.close(); return; }
+        const c = e.target.closest('[data-clear]');
+        if (!c) return;
+        if (c.dataset.clear === 'ask') this.ask = true;
+        else if (c.dataset.clear === 'yes') { MJ.Stats.clear(); this.ask = false; }
+        else this.ask = false;
+        this.render();
+      });
+    }
+    open() { this.ask = false; this.render(); this.el.hidden = false; this.el.scrollTop = 0; }
+    close() { this.el.hidden = true; this.el.innerHTML = ''; }
+    render() {
+      const st = MJ.Stats.load();
+      const g = st.games;
+      const avg = g ? (st.ranks[0] + 2 * st.ranks[1] + 3 * st.ranks[2] + 4 * st.ranks[3]) / g : 0;
+      const head = `<div class="shead"><h2 id="rec-title">記録</h2><button type="button" class="sclose" data-close="1">閉じる</button></div>`;
+      if (!g) {
+        this.el.innerHTML = head + `<section class="ss"><p>まだ記録がありません。対局を最後まで打つと、ここに記録が残ります。</p><p class="note">記録は、このスマホの、このページの中だけに残ります（ClaudeのページとGitHubのページは別々に数えます）。</p></section>`;
+        return;
+      }
+      const mx = Math.max(...st.ranks, 1);
+      const bars = st.ranks.map((n, i) => `<div class="rbar"><span class="rl">${i + 1}位</span><span class="rtrack"><span class="rfill r${i + 1}" style="width:${(n / mx) * 100}%"></span></span><b>${n}回</b><small>${pctTxt(n, g)}</small></div>`).join('');
+      const yk = Object.entries(st.yaku).sort((a, b) => b[1] - a[1]);
+      const yakuHTML = yk.length ? `<ul class="ylist">${yk.slice(0, 20).map(([k, n]) => `<li><span>${k}</span><b>${n}回</b></li>`).join('')}</ul>` : '<p class="note">まだ和了がありません。</p>';
+      const b = st.best;
+      const bestHTML = b ? `<p class="bigv">${num(b.points)}点<small>${b.yakuman ? '役満' : (b.limit || b.han + '翻' + b.fu + '符')}・${b.tsumo ? 'ツモ' : 'ロン'}</small></p><p class="note">${b.yaku.join('・')}（${b.round}、${b.date}）</p>` : '<p class="note">まだ和了がありません。</p>';
+      const ym = st.yakuman.length ? `<section class="ss"><h3>役満</h3><ul class="ylist">${st.yakuman.slice().reverse().map(y => `<li><span>${y.name}</span><b>${y.date}</b></li>`).join('')}</ul></section>` : '';
+      const recent = `<table class="rtab"><tr><th>日付</th><th>順位</th><th>持ち点</th></tr>${st.recent.map(r => `<tr><td>${r.date}</td><td class="rk${r.rank + 1}">${r.rank + 1}位</td><td class="n">${num(r.score)}</td></tr>`).join('')}</table>`;
+      const clear = this.ask
+        ? `<div class="squit ask"><p>記録をすべて消しますか？元には戻せません。</p><div class="sbtns"><button type="button" class="sbtn danger" data-clear="yes">消す</button><button type="button" class="sbtn" data-clear="no">やめる</button></div></div>`
+        : `<button type="button" class="sbtn" data-clear="ask">記録を消す</button>`;
+      this.el.innerHTML = head + `
+        <section class="ss"><div class="kpis">
+          <div class="kpi"><small>対局数</small><b>${g}</b></div>
+          <div class="kpi"><small>トップ</small><b>${st.ranks[0]}回</b><small>${pctTxt(st.ranks[0], g)}</small></div>
+          <div class="kpi"><small>平均順位</small><b>${avg.toFixed(2)}</b></div>
+          <div class="kpi"><small>平均の持ち点</small><b>${num(st.scoreSum / g)}</b></div>
+        </div></section>
+        <section class="ss"><h3>順位</h3>${bars}</section>
+        <section class="ss"><h3>和了と放銃</h3><div class="kpis">
+          <div class="kpi"><small>和了</small><b>${st.wins}回</b><small>${pctTxt(st.wins, st.hands)}（${st.hands}局中）</small></div>
+          <div class="kpi"><small>ツモ・ロン</small><b>${st.tsumo}・${st.ron}</b></div>
+          <div class="kpi"><small>放銃</small><b>${st.dealIns}回</b><small>${pctTxt(st.dealIns, st.hands)}</small></div>
+          <div class="kpi"><small>立直</small><b>${st.riichi}回</b><small>和了 ${pctTxt(st.riichiWins, st.riichi)}</small></div>
+        </div></section>
+        <section class="ss"><h3>いちばん高い和了</h3>${bestHTML}</section>
+        <section class="ss"><h3>和了った役（多い順）</h3>${yakuHTML}</section>
+        ${ym}
+        <section class="ss"><h3>最近の対局</h3>${recent}</section>
+        <section class="ss">${clear}<p class="note">記録は、このスマホの、このページの中だけに残ります（ClaudeのページとGitHubのページは別々に数えます）。途中で終了した対局は数えません。</p></section>`;
+    }
+  };
+})(globalThis.MJ);
+
 /* ===== 画面（卓・思考・結果）と、あなたの操作 ===== */
 (function (MJ) {
   'use strict';
@@ -2726,7 +3212,79 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   // 「三索を切ると」などの見出しに、手牌と同じくらいの大きさの牌の絵をつける
   const th3 = (kind, text) => `<h3 class="hti">${tile(kind * 4 + 1)}<span>${text}</span></h3>`;
   // 切り方の順番：向聴数 →（テンパイなら）残り枚数×点数 → 有効牌の枚数 → 残す値打ち（ドラ・役牌の対子）→ 危険度
-  const cmpEv = (a, b) => a.s - b.s || (a.s <= 0 && b.s <= 0 ? (b.ev || 0) - (a.ev || 0) : 0) || b.n - a.n || (b.keep || 0) - (a.keep || 0) || a.danger - b.danger;
+  // おすすめの順番：向聴数 → （テンパイなら）和了の見込み点 → 有効牌の枚数と「残す価値」→ 危険度
+  // 残す価値（rk：おすすめ用）が高い牌ほど後に切る。有効牌3枚ぶんで、残す価値1つぶんと考える
+  const recScore = e => e.n - 3 * (e.rk != null ? e.rk : e.keep || 0);
+  const cmpEv = (a, b) => a.s - b.s || (a.s <= 0 && b.s <= 0 ? (b.ev || 0) - (a.ev || 0) : 0) || recScore(b) - recScore(a) || b.n - a.n || a.danger - b.danger;
+  // ぽつんと離れた牌か（同じ色の前後2つ以内に、ほかの牌がない）
+  const isolated = (c, x) => {
+    if (x >= 27) return c[x] === 1;
+    const n = x % 9;
+    for (let d = -2; d <= 2; d++) { if (!d) continue; const y = x + d, m = n + d; if (m >= 0 && m <= 8 && c[y] > 0) return false; }
+    return c[x] === 1;
+  };
+  // おすすめだけで使う考え（コンピューターの打ち方は変えない）
+  // 字牌の順番：オタ風 →（タンヤオ向きなら）1・9 → 役牌。ぽつんとした3〜7は、くっつきを期待して残す
+  // 国士：配牌に近い頃、么九牌が7種以上なら少しだけ残し気味に。三色：受け入れが広いときは、三色の形を少し残す
+  const recCtx = (v, c, ev) => {
+    const k = v.myMelds.length;
+    const yaoKinds = MJ.YAOCHU.filter(x => c[x] > 0).length;
+    const yaoTiles = MJ.YAOCHU.reduce((t, x) => t + c[x], 0);
+    const tanyao = yaoTiles <= 4 && !MJ.YAOCHU.some(x => c[x] >= 2) && v.myMelds.every(m => (m.type === 'chi' ? m.kind % 9 >= 1 && m.kind % 9 <= 5 : MJ.isSimple(m.kind)));
+    const kokushi = k === 0 && MJ.forms.kokushi !== false && yaoKinds >= 7 && v.rivers[v.seat].length <= 3;
+    const minS = Math.min(...ev.map(e => e.s));
+    const maxN = Math.max(...ev.filter(e => e.s === minS).map(e => e.n));
+    let sanshoku = null, sanNum = -1;
+    if (minS >= 1 && maxN >= 18 && T.yakuOn(v, '三色同順') && (k === 0 || v.myMelds.every(m => m.type === 'chi'))) {
+      let best = 0;
+      for (let n = 0; n <= 6; n++) {
+        let sc = 0;
+        for (let su = 0; su < 3; su++) {
+          const t0 = su * 9 + n;
+          const done = v.myMelds.some(m => m.type === 'chi' && m.kind === t0);
+          const have = done ? 3 : (c[t0] > 0) + (c[t0 + 1] > 0) + (c[t0 + 2] > 0);
+          sc += [0, 0.2, 0.6, 1][have];
+        }
+        if (sc > best) { best = sc; sanNum = n; }
+      }
+      if (best >= 2.2) {
+        sanshoku = new Set();
+        for (let su = 0; su < 3; su++) for (let i = 0; i < 3; i++) { const x = su * 9 + sanNum + i; if (c[x] === 1) sanshoku.add(x); }
+      }
+    }
+    return { plan: T.openPlan(v, c), tanyao, kokushi, yaoKinds, sanshoku, sanNum };
+  };
+  const recKeep = (v, kd, c, ctx) => {
+    let val = T.keepValue(v, kd, c, ctx.plan);
+    if (c[kd] === 1 && kd >= 27) {
+      if (!T.isYakuhai(v, kd)) val -= 0.3;
+      else if (kd === v.seatWinds[v.seat] && kd === v.roundWindKind) val += 0.6;  // ダブ風は重なれば2翻なので、いちばん長く残す
+    } else if (kd < 27 && isolated(c, kd)) {
+      const n = kd % 9;
+      if (n === 0 || n === 8) val -= ctx.tanyao ? 0.7 : 0.4;
+      else if (n === 1 || n === 7) val -= 0.2;
+      else val += 0.2;
+    }
+    if (ctx.kokushi && MJ.isYaochu(kd)) val += 1.5;
+    if (ctx.sanshoku && ctx.sanshoku.has(kd)) val += 1.2;
+    return val;
+  };
+  // おすすめの理由（同じくらいの有効牌のとき、なぜこの牌なのか）
+  const recWhy = (v, A) => {
+    const b = A.best, c = A.c, ctx = A.rc;
+    if (!b || b.s <= 0) return '';
+    const out = [];
+    if (ctx.kokushi) out.push(`么九牌（1・9・字牌）が${ctx.yaoKinds}種あります。国士無双も少しだけ考えて、么九牌を残し気味にしています（9種以上なら本格的に狙えます）。`);
+    if (ctx.sanshoku && !ctx.sanshoku.has(b.kind)) out.push(`受け入れが広いので、三色同順（${ctx.sanNum + 1}${ctx.sanNum + 2}${ctx.sanNum + 3}）の形を残す切り方を少し優先しています。`);
+    const same = A.ev.filter(e => e.s === b.s && Math.abs(e.n - b.n) <= 2 && e.kind !== b.kind);
+    if (same.length && c[b.kind] === 1) {
+      if (b.kind >= 27 && !T.isYakuhai(v, b.kind)) out.push(`${MJ.kindName(b.kind)}は役にならないオタ風です。同じくらいの受け入れなら、オタ風から切るのが基本です（役牌は重なれば役になるので後回し）。`);
+      else if (b.kind >= 27) out.push(`${MJ.kindName(b.kind)}は役牌ですが、ほかに残したい牌があるので先に切ります。`);
+      else if (MJ.isTerminal(b.kind) && ctx.tanyao) out.push('タンヤオに進めそうなので、使いにくい1・9から先に切ります。ぽつんとした真ん中の牌は、そばを引くとつながるので残します。');
+      else if (MJ.isTerminal(b.kind)) out.push('ぽつんとした1・9は、真ん中の牌よりつながりにくいので先に切ります。');
+    }
+    return out.length ? `<ul class="why">${out.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+  };
   const fmtPay = (res, tsumo) => !res ? '役なし' : tsumo ? (res.pay.all ? num(res.pay.each) + 'オール' : num(res.pay.other) + '・' + num(res.pay.dealer)) : num(res.pay.ron);
   // 和了りの点数の大きさ（くらべる用）：ロンの点数。ロンできないときはツモの合計の半分
   const winPts = (x, furiten) => (!furiten && x.ron ? x.ron.pay.total : x.tsumo ? x.tsumo.pay.total * 0.5 : 0);
@@ -2773,11 +3331,13 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       MJ.installSprite();
       this.fit();
       this.sheet = new MJ.SettingsSheet(this);
+      this.recSheet = new MJ.StatsSheet();
       addEventListener('resize', () => { this.fit(); if (this.g && this.g.players) this.render(); });
       $('#hand').addEventListener('click', e => this.onHand(e));
       $('#acts').addEventListener('click', e => this.onAct(e));
       $('#start').addEventListener('click', () => this.newGame());
       $('#opensettings').addEventListener('click', () => this.sheet.open());
+      $('#openstats').addEventListener('click', () => this.recSheet.open());
       $('#top').addEventListener('click', e => {
         if (e.target.closest('[data-open]')) { this.sheet.open(); return; }
         const b = e.target.closest('[data-tab]');
@@ -2815,13 +3375,28 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       if (!g || !g.players) return 'me_normal';
       if (g.players[0].riichi) return 'me_sneaky';
       if ([1, 2, 3].some(s => g.players[s].riichi)) return 'me_doubt';
-      // 今の順位で、5段階の困った顔
-      const sc = g.scores[0];
-      let lv = [1, 2, 3].filter(s => g.scores[s] > sc).length;
-      if (sc < 12000) lv++;
-      if (sc < 4000) lv++;
-      lv = Math.min(5, lv);
-      return lv ? 'me_t' + lv : 'me_normal';
+      // ふだんの顔：トップか、はじめの持ち点以上なら嬉しい。少しのマイナス（7,000点まで）は普通。
+      // それより下がるほど、困った顔を5段階で深くする
+      const sc = g.scores[0], start = (g.rules && g.rules.startScore) || 25000;
+      if (sc >= start || [1, 2, 3].every(s => g.scores[s] <= sc)) return 'me_happy';
+      const lack = start - sc;
+      if (lack <= 7000) return 'me_normal';
+      return 'me_t' + (lack <= 11000 ? 1 : lack <= 15000 ? 2 : lack <= 19000 ? 3 : sc >= 0 ? 4 : 5);
+    }
+    // 自分の手が聴牌なら、和了ったときのいちばん高い点数（基本点。満貫は2000）。聴牌でなければ0
+    myTenpaiBase(hand) {
+      const g = this.g, P = g && g.players && g.players[0];
+      const h = hand || (P && P.hand);
+      if (!P || !h || h.length % 3 !== 1) return 0;
+      const ws = MJ.waits(MJ.counts(h), P.melds.length);
+      if (!ws.length) return 0;
+      const v = g.view(0);
+      let best = 0;
+      for (const w of ws) for (const tsumo of [false, true]) {
+        const r = MJ.scoreHand({ concealed: h.concat([w * 4 + 1]), melds: P.melds, winTile: w * 4 + 1, isTsumo: tsumo, seatWind: v.seatWinds[0], roundWind: v.roundWindKind, riichi: P.riichi, doraIndicators: v.doraIndicators, rules: v.rules });
+        if (r && r.base > best) best = r.base;
+      }
+      return best;
     }
     agariFace(d) {
       if (d.winner === 0) {
@@ -2830,14 +3405,17 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         return d.result.yakuman || d.result.base >= 2000 ? 'me_elated' : 'me_happy';
       }
       this.streak = 0;
+      // 満貫以上の手で聴牌していたのに、ほかの人に和了られた（自分の放銃も含む）
+      if (this.myTenpaiBase() >= 2000) return 'me_tears';
       if (!d.tsumo && d.from === 0) return 'me_hanky';
-      if (this.g.players[0].riichi) return 'me_tears';
-      if (d.tsumo) return 'me_pien';
+      // トップの人が満貫以上を放銃して、自分より下に落ちた
+      if (!d.tsumo && d.result.base >= 2000 && d.before[d.from] === Math.max(...d.before) && d.before[0] < d.before[d.from] && d.after[0] > d.after[d.from]) return 'me_sneaky';
+      if (d.tsumo) return d.result.base >= 2000 ? 'me_t2' : 'me_t1';
       return null;
     }
     endFace(d) {
       const r = d.ranking.indexOf(0);
-      return ['me_elated', 'me_normal', 'me_t2', 'me_soul'][r];
+      return ['me_elated', 'me_happy', 'me_t2', 'me_soul'][r];
     }
     pickCast() {
       const S = MJ.Settings.data, chosen = [null, null, null], used = new Set();
@@ -2912,7 +3490,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       set('--mw', Math.min(26, Math.floor((W - 200) / 6.6)));
       set('--rw', Math.min(28, Math.floor((W - 64) / 15.3)));
     }
-    newGame(resume, castKeys) {
+    newGame(resume, castKeys, gs) {
       const S = MJ.Settings.data;
       $('#title-scr').hidden = true;
       $('#board').hidden = false;
@@ -2920,13 +3498,16 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       this.turn = this.prompt = this.sub = null;
       this.sel = null; this.riichiMode = false; this.myDrawn = null; this.last = null; this.flash = null; this.tc = null;
       this.ev = null; this.streak = 0; this.luckMsg = false; this.pov = 0;
+      // 記録：この対局の数（最後まで打ったときだけ、記録に足す）
+      this.gs = resume && gs ? gs : MJ.Stats.newGame();
+      this.handRiichi = false;
       const keep = castKeys && castKeys.length === 4 && castKeys.slice(1).every(k => MJ.charOf(k));
       this.cast = keep ? [MJ.ME].concat(castKeys.slice(1).map(k => MJ.charOf(k))) : this.pickCast();
       const cpu = this.cast.slice(1);
       const id = ++this.gid;
       const agents = [new Human(this, id)].concat(cpu.map(c => new MJ.AIPlayer(Object.assign({}, c.style, S.styles[c.key] || {}))));
       const L = S.luck;
-      const luck = { counts: [L.me | 0].concat(cpu.map(c => (L[c.key] == null ? 1 : L[c.key]) | 0)), types: { deal: !!L.deal, riichi: !!L.riichi, redraw: !!L.redraw }, rate: S.luckRate == null ? 0.7 : +S.luckRate };
+      const luck = { counts: [L.me | 0].concat(cpu.map(c => (L[c.key] == null ? 1 : L[c.key]) | 0)), types: { deal: !!L.deal, riichi: !!L.riichi, redraw: !!L.redraw }, rate: S.luckRate == null ? 0.6 : +S.luckRate, winBonus: true, noBonus: [0] };
       const rules = Object.assign({}, S.rules, { off: S.off.slice() });
       const live = () => this.gid === id;
       this.g = new MJ.Game({ agents, resume, rules, luck, onEvent: (t, d) => (live() ? this.onEvent(t, d).then(v => (live() ? v : HANG())) : HANG()) });
@@ -2936,7 +3517,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     snapshot() {
       const g = this.g;
       if (!g || g.ended || !g.startState) return {};
-      return { resume: g.startState, cast: this.cast.map(c => c.key) };
+      return { resume: g.startState, cast: this.cast.map(c => c.key), gs: this.gs };
     }
 
     // ---- 卓からの知らせ ----
@@ -2947,6 +3528,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         case 'kyokuStart':
           this.last = null; this.myDrawn = null; this.flash = null; this.tc = null; this.ev = null;
           this.mpOnce = new Set(); this.mpBusy = {};
+          this.handRiichi = false;
           g.agents.forEach(a => { if (a && 'last' in a) a.last = null; });  // 「さっきの判断」は局ごと
           this.render();
           se('round');
@@ -2960,6 +3542,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           return wait(d.seat === 0 ? 80 : 160);
         case 'discard':
           if (d.seat === 0) this.myDrawn = null;
+          if (d.seat === 0 && d.riichi) this.handRiichi = true;
           this.last = { seat: d.seat };
           this.flashD = true;
           if (d.riichi) this.flash = { riichi: d.seat };
@@ -2988,11 +3571,12 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         case 'dora': this.render(); return wait(150);
         case 'luck':
           // 隠し設定を出しているときだけ、使われたことを知らせる
-          if (MJ.Settings.data.luckOpen) { this.toast('★ラッキー：' + this.nm(d.seat) + '（' + MJ.LUCK_NAMES[d.type] + '）'); se('luck'); }
+          if (MJ.Settings.data.luckOpen) { this.toast('★ラッキー：' + this.nm(d.seat) + '（' + MJ.LUCK_NAMES[d.type] + (d.bonus ? '・和了のおまけ' : '') + '）'); se('luck'); }
           return;
         case 'agari':
           this.turn = this.prompt = this.sub = null;
           this.ev = this.agariFace(d);
+          if (this.gs) { MJ.Stats.onAgari(this.gs, d, this.handRiichi); if (this.handRiichi) this.gs.riichi++; }
           this.flash = { win: d.winner, deal: d.tsumo ? null : d.from };
           this.render();
           se(d.winner === 0 ? 'win' : !d.tsumo && d.from === 0 ? 'lose' : 'agari');
@@ -3001,7 +3585,9 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           this.flash = null;
           return;
         case 'ryuukyoku':
-          this.ev = d.tenpai[0] ? 'me_laugh' : null;
+          // 流局：満貫以上の手で聴牌していたら涙をこらえる顔、ふつうの聴牌なら笑う
+          this.ev = d.tenpai[0] ? (this.myTenpaiBase(d.hands[0]) >= 2000 ? 'me_tears' : 'me_laugh') : null;
+          if (this.gs) { MJ.Stats.onRyuu(this.gs); if (this.handRiichi) this.gs.riichi++; }
           this.render();
           se('ryuu');
           await this.big('流局', 'draw', {});
@@ -3009,6 +3595,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           return;
         case 'gameEnd':
           this.ev = this.endFace(d);
+          if (this.gs) { MJ.Stats.commit(this.gs, d.ranking.indexOf(0), d.scores[0], { len: g.rules.length, cast: this.cast.slice(1).map(c => c.short) }); this.gs = null; }
           this.render();
           se('end');
           await this.showEnd(d);
@@ -3443,6 +4030,9 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const A = { seat, v, vis, U, r, c, k, must, others };
       if (must) {
         A.ev = T.evalDiscards(v, legal);
+        // おすすめ用の「残す価値」（コンピューターの打ち方には使わない）
+        A.rc = recCtx(v, c, A.ev);
+        for (const e of A.ev) e.rk = recKeep(v, e.kind, c, A.rc);
         // テンパイになる切り方は、待ちごとの点数も出しておく（高め・安めと、おすすめの順番に使う）
         for (const e of A.ev) {
           if (e.s > 0) continue;
@@ -3470,10 +4060,18 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       try { A = this.analyze(seat); } catch (err) { $('#think').innerHTML = `<section class="tk"><p>計算できませんでした：${String(err && err.message || err)}</p></section>`; return; }
       const ponds = `<section class="tk tkp"><h3>河</h3><div class="ponds">${this.pondsHTML(false)}</div></section>`;
       const parts = seat === 0
-        ? [this.tkWho(0), this.tkCall(A), this.tkHand(A), this.tkTenpaiOpts(A), this.tkYaku(A), this.tkStand(seat), ponds, this.tkDanger(A), this.tkReads(A), this.tkAdvice(A), this.tkCheck(A)]
-        : [this.tkWho(seat), this.tkCpuHand(A), this.tkLast(A), this.tkYaku(A), this.tkStand(seat), ponds, this.tkDanger(A), this.tkReads(A), this.tkAdvice(A), this.tkParts(A)];
+        ? [this.tkWho(0), this.tkCall(A), this.tkHand(A), this.tkTenpaiOpts(A), ponds, this.tkDanger(A), this.tkYaku(A), this.tkReads(A), this.tkAdvice(A), this.tkCheck(A), this.tkStand(seat)]
+        : [this.tkWho(seat), this.tkCpuHand(A), this.tkLast(A), ponds, this.tkDanger(A), this.tkYaku(A), this.tkReads(A), this.tkAdvice(A), this.tkParts(A), this.tkStand(seat)];
       $('#think').innerHTML = parts.join('');
       this.fitPondMelds();
+    }
+    // 解説で使う呼び名：見ている人から見た「上家の漱石」「あなた」など
+    names(seat) {
+      return [0, 1, 2, 3].map(s => {
+        if (s === seat) return seat === 0 ? 'あなた' : this.nm(s);
+        const rel = REL[(s - seat + 4) % 4];
+        return s === 0 ? `あなた（${rel}）` : `${rel}の${this.nm(s)}`;
+      });
     }
     // いま見ているのはだれの思考か（顔をタップすると、その人の目線に切り替わる）
     tkWho(seat) {
@@ -3514,11 +4112,12 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         title = th3(tgt.kind, (selId != null ? '' : 'おすすめ：') + MJ.kindName(tgt.kind) + 'を切ると');
       } else { tgt = A.cur; title = '<h3>いまの手</h3>'; }
       if (A.must && selId == null) title = `<div class="recrow">${title}${altsHTML(A)}</div>`;
-      let h = `<section class="tk">${title}<div class="sh"><b>${this.shTxt(tgt.s)}</b><span>残りツモ ${A.r}回<br>見えていない牌 ${A.U}枚</span></div>`;
+      let h = `<section class="tk">${title}<div class="sh"><b>${this.shTxt(tgt.s)}</b><span class="shr"><span class="rtm">残りツモ <b>${A.r}</b>回</span><span>見えていない牌 ${A.U}枚</span></span></div>`;
+      if (A.must && selId == null) h += recWhy(A.v, A);
       h += this.ukHTML(A, tgt);
       if (selId != null) {
         if (A.best.kind !== tgt.kind && (A.best.s < tgt.s || A.best.n > tgt.n)) {
-          h += `<p class="cmp hti">${tile(A.best.kind * 4 + 1)}<span>有効牌がいちばん多い切り方：<b>${MJ.kindName(A.best.kind)}</b>（${A.best.s <= 0 ? 'テンパイ' : A.best.s + '向聴'}・${A.best.n}枚）</span></p>`;
+          h += `<p class="cmp hti">${tile(A.best.kind * 4 + 1)}<span>おすすめの切り方：<b>${MJ.kindName(A.best.kind)}</b>（${A.best.s <= 0 ? 'テンパイ' : A.best.s + '向聴'}・${A.best.n}枚）</span></p>`;
         }
         const w = T.warnings(A.v, tgt, A.best, selId);
         if (w.length) h += `<div class="warn"><b>気をつけること</b><ul>${w.map(x => `<li>${x}</li>`).join('')}</ul></div>`;
@@ -3579,7 +4178,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         ['相手の読み', p.read ? '使う' : '使わない'],
         ['立直', p.riichi ? 'ダマも使う' : 'すぐする'],
       ];
-      if (MJ.Settings.data.luckOpen) rows.push(['ラッキー', `この半荘の残り ${this.g.luckLeft[s]}回`]);
+      if (MJ.Settings.data.luckOpen) rows.push(['ラッキー', `この半荘の残り ${this.g.luckLeft[s]}回${this.g.luckBonus && this.g.luckBonus[s] ? '（前の局で和了ったので、この局だけ＋1回）' : ''}`]);
       return `<section class="tk"><h3>${this.nm(s)}の打ち方</h3><dl class="parts">${rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl><p class="note">設定画面の「人物ごとの打ち方」で変えられます。</p></section>`;
     }
     waitNotes(A, tgt) {
@@ -3719,14 +4318,20 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         return '<section class="tk"><h3>危険度</h3><p class="note">あなたの番になると、切ろうとしている牌が相手ごとにどれくらい危ないかを出します。</p></section>';
       }
       const kind = A.seat ? A.best.kind : this.selTarget(A).e.kind;
+      const NM = this.names(A.seat);
+      const lvC = x => (x.lv >= 3 ? ' bad' : x.lv === 0 ? ' good' : x.lv === 1 ? ' okay' : '');
+      const li = x => `<li class="dl${lvC(x)}">${x.t}</li>`;
       let total = 0;
       const rows = A.others.map(o => {
         const th = T.threat(v, o);
         const d = T.dangerInfo(v, o, kind, A.vis);
         total += th * d.p;
-        return `<div class="dg"><span class="dn">${this.av(o, 'sm')}${this.nm(o)}</span><span class="dt2">${v.riichi[o] ? '<b class="rr">立直中</b>' : pct(th)}</span><b class="dp${d.p >= 0.08 ? ' hot' : d.p === 0 ? ' zero' : ''}">${pct(d.p)}</b><span class="dw">${d.why}</span></div>`;
+        const notes = T.dangerNotes(v, A.seat, o, kind, A.vis, NM).slice(0, 4);
+        return `<div class="dg"><span class="dn">${this.av(o, 'sm')}${this.nm(o)}</span><span class="dt2">${v.riichi[o] ? '<b class="rr">立直中</b>' : pct(th)}</span><b class="dp${d.p >= 0.08 ? ' hot' : d.p === 0 ? ' zero' : ''}">${pct(d.p)}</b><span class="dw">${d.why}</span></div>${notes.length ? `<ul class="dnotes">${notes.map(li).join('')}</ul>` : ''}`;
       }).join('');
-      return `<section class="tk">${th3(kind, (A.seat ? this.nm(A.seat) + 'から見た' : '') + MJ.kindName(kind) + 'の危険度')}<div class="dgh"><span>相手</span><span>テンパイ気配</span><span>当たる率</span><span>理由</span></div>${rows}
+      const common = T.dangerCommon(v, A.seat, kind, A.vis, NM);
+      const commonHTML = common.length ? `<ul class="dnotes all">${common.map(li).join('')}</ul>` : '';
+      return `<section class="tk">${th3(kind, (A.seat ? this.nm(A.seat) + 'から見た' : '') + MJ.kindName(kind) + 'の危険度')}${commonHTML}<div class="dgh"><span>相手</span><span>テンパイ気配</span><span>当たる率</span><span>理由</span></div>${rows}
         <p class="tot2">この牌の放銃の目安：<b>${pct(total)}</b></p>
         <p class="note">「当たる率」は、その相手がテンパイだとしたら、この牌で当たる見込みです（現物・スジ・壁・字牌の見え方から出した目安）。テンパイ気配と掛け合わせて、放銃の目安にしています。</p></section>`;
     }
@@ -3741,7 +4346,11 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           const list = kinds.map(k => ({ k, p: T.dangerInfo(v, o, k, A.vis).p })).sort((a, b) => a.p - b.p).slice(0, 4);
           safe = `<div class="safe"><span>${this.nm(o)}に安全寄りの牌</span>${list.map(x => tile(x.k * 4 + 1)).join('')}</div>`;
         }
-        return `<div class="rd${o === 0 && A.seat ? ' mine' : ''}"><div class="rh"><b class="who2">${this.av(o, 'sm')}${this.nm(o)}</b>${rd.riichi ? '<b class="rr">立直中</b>' : `<span>テンパイ気配 ${pct(rd.threat)}</span>`}${rd.streak ? '<span class="st">ツモ切りが続いています</span>' : ''}</div>${tags}${safe}</div>`;
+        const rr = T.riverRead(v, o, this.names(A.seat));
+        const runTxt = rd.riichi ? '' : rr.run >= 2 ? `<span class="st">ツモ切り ${rr.run}回連続</span>` : '';
+        const lastT = !rd.riichi && rr.lastTedashi && rr.run >= 2 ? `<p class="note">最後に手から切ったのは${rr.lastTedashi.ago}巡前の${MJ.kindName(rr.lastTedashi.kind)}です。</p>` : '';
+        const pat = rr.lines.length ? `<div class="pat"><b>捨て牌の読み</b><ul>${rr.lines.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '';
+        return `<div class="rd${o === 0 && A.seat ? ' mine' : ''}"><div class="rh"><b class="who2">${this.av(o, 'sm')}${this.nm(o)}</b>${rd.riichi ? '<b class="rr">立直中</b>' : `<span>テンパイ気配 ${pct(rd.threat)}</span>`}${runTxt}</div>${tags}${pat}${lastT}${safe}</div>`;
       }).join('');
       const title = A.seat ? `${this.nm(A.seat)}から見た相手の狙い` : '相手の狙い';
       const note = A.seat ? `<p class="note">「あなた」の欄は、${this.nm(A.seat)}があなたの捨て牌や鳴きから読んでいる内容です。</p>` : '';
@@ -3765,16 +4374,20 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           if (stc.fold && !/降り|回し/.test(ad.head)) now += `<p class="note">${nm}は守りを「${dfn}」にしているので、早めに降りています。</p>`;
         }
       }
-      return `<section class="tk"><h3>押し引き</h3>${now}<p class="adv">${ad.head}</p><p>${ad.body}</p>${safe}</section>`;
+      const minS2 = A.must ? A.best.s : A.cur.s;
+      const notes = T.adviceNotes(A.v, A.seat, { minS: minS2, value: A.value }, this.names(A.seat));
+      const tips = notes.length ? `<div class="tips"><b>ポイント</b><ul>${notes.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '';
+      return `<section class="tk"><h3>押し引き</h3>${now}<p class="adv">${ad.head}</p><p>${ad.body}</p>${tips}${safe}</section>`;
     }
     tkCheck(A) {
       const g = this.g;
-      // コンピューター3人それぞれが、あなたをどう見ているか
-      const rows = [1, 2, 3].map(s => {
-        const rd = T.readOpponent(g.view(s), 0);
-        return `<div class="rd"><div class="rh"><b class="who2">${this.av(s, 'sm')}${this.nm(s)}から見たあなた</b><span>テンパイ気配 ${pct(rd.threat)}</span></div>${rd.tags.length ? `<ul>${rd.tags.map(t => `<li><b>${t.name}</b>：${t.why}</li>`).join('')}</ul>` : '<p class="note">あなたの狙いは、まだ読まれていません</p>'}</div>`;
-      }).join('');
-      return `<section class="tk"><h3>相手から見たあなた</h3>${rows}</section>`;
+      // 他家から見たあなた：あなたの捨て牌と鳴きはみんなに見えているので、読める中身は同じ。説明は1つにまとめる
+      const v1 = g.view(1);
+      const rd = T.readOpponent(v1, 0);
+      const rr = T.riverRead(v1, 0, ['あなた', '', '', '']);
+      const lines = rd.tags.map(t => `<li><b>${t.name}</b>：${t.why}</li>`).concat(rr.lines.map(x => `<li>${x}</li>`));
+      const run = !rd.riichi && rr.run >= 2 ? `<span class="st">ツモ切り ${rr.run}回連続</span>` : '';
+      return `<section class="tk"><h3>他家から見たあなた</h3><div class="rd"><div class="rh"><b class="who2">${this.av(0, 'sm')}あなた</b>${rd.riichi ? '<b class="rr">立直中</b>' : `<span>テンパイ気配 ${pct(rd.threat)}</span>`}${run}</div>${lines.length ? `<ul>${lines.join('')}</ul>` : '<p class="note">あなたの狙いは、まだ読まれていません。</p>'}</div><p class="note">ほかの3人には、あなたの捨て牌と鳴きがこのように見えています。</p></section>`;
     }
 
     // ---- 結果の表示 ----
@@ -3977,7 +4590,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     globalThis.__mjui = ui;
     document.getElementById('tt').innerHTML = [27, 28, 29, 30, 31, 32, 33].map(k => `<span class="t">${MJ.tileSVG('tk' + k)}</span>`).join('');
     if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ui.snapshot());
-    if (data && data.resume) ui.newGame(data.resume, data.cast);
+    if (data && data.resume) ui.newGame(data.resume, data.cast, data.gs);
   };
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
