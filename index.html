@@ -655,6 +655,20 @@ details.sec[open]>summary{margin-bottom:8px}
 .plfr{color:#ffc2a8}
 .plw{margin:4px 0 0;font-size:14.5px;line-height:1.6;color:#e8efe9}
 
+/* 設定：いまは使われない設定（トビ終了なしのときのハコ下清算・トビ賞） */
+.seg.dim{opacity:.45}
+.seg.dim button{cursor:default}
+
+/* 対局の終わり：ポイント（点数・ウマ・オカ・トビ賞） */
+.rk.wpt{row-gap:2px}
+.rk.wpt .pw{white-space:normal;min-width:0;line-height:1.25}
+.card .note.stl{color:#5f5a4c}
+.rk .rkd{grid-column:1/3;padding-left:3.2em;font-size:13px;line-height:1.4;color:#5a5446}
+.rk .fpt{grid-column:3;font-size:22px;text-align:right}
+.rk .fpt.plus{color:#b5481f}
+.rk .fpt.minus{color:#2d5fa8}
+p.tobi{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,120,80,.14);font-size:15px}
+
 </style>
 </head>
 <body>
@@ -1173,7 +1187,41 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
 /* ===== 卓（審判役）：すべての牌の場所を知り、局を進める ===== */
 (function (MJ) {
   'use strict';
-  MJ.RULES = { length: 'tonnan', aka: true, kuitan: true, ura: true, startScore: 25000, tobi: true, agariYame: true, kiriage: false, off: [] };
+  MJ.RULES = { length: 'tonnan', aka: true, kuitan: true, ura: true, startScore: 25000, tobi: true, hakoshita: false, tobiPrize: 0, uma: '10-20', oka: true, agariYame: true, kiriage: false, off: [] };
+  // ウマ：順位で受け渡すポイント（ゴットー＝5-10、ワンツー＝10-20）
+  MJ.UMA = { none: [0, 0, 0, 0], '5-10': [10, 5, -5, -10], '10-20': [20, 10, -10, -20] };
+  // 払いで0点より下になる人を調べる。トビ終了あり・ハコ下清算なしなら、払いきれない分は払わず、
+  // 受け取る人（recv）の分も同じだけ減らす（ハコ下清算あり・トビ終了なしなら、マイナスのまま）
+  MJ.capPayments = (scores, deltas, recv, rules) => {
+    const d = deltas.slice(), busted = [];
+    let short = 0;
+    const cap = rules.tobi !== false && !rules.hakoshita;
+    for (let s = 0; s < 4; s++) {
+      const after = scores[s] + d[s];
+      if (d[s] >= 0 || after >= 0) continue;
+      busted.push(s);
+      if (!cap || !recv.length) continue;
+      d[s] += -after;
+      short += -after;
+      for (const r of recv) d[r] -= -after / recv.length;
+    }
+    return { deltas: d, busted, short };
+  };
+  // 対局の終わりの精算（ポイント）：(持ち点 − 返し点)÷1000 ＋ ウマ ＋ オカ ＋ トビ賞
+  //  order：順位の順に並べた席（同点は起家に近い方が上）。tobi：{ to: 受け取る席, from: 飛んだ席 }
+  //  オカあり：返し点は持ち点より5,000点多い（25,000点持ち30,000点返し）。4人分の差をトップが受け取る
+  MJ.settle = (scores, rules, order, tobi) => {
+    const start = rules.startScore || 25000, kaeshi = start + (rules.oka ? 5000 : 0);
+    const uma = MJ.UMA[rules.uma] || MJ.UMA.none;
+    const out = [0, 1, 2, 3].map(s => ({ seat: s, score: scores[s], kaeshi, base: (scores[s] - kaeshi) / 1000, uma: 0, oka: 0, tobi: 0, rank: 0 }));
+    order.forEach((s, i) => { out[s].rank = i; out[s].uma = uma[i]; });
+    if (rules.oka) out[order[0]].oka = (4 * (kaeshi - start)) / 1000;
+    if (tobi && rules.tobi !== false && rules.tobiPrize) {
+      for (const b of tobi.from) for (const r of tobi.to) { out[r].tobi += rules.tobiPrize / tobi.to.length; out[b].tobi -= rules.tobiPrize / tobi.to.length; }
+    }
+    for (const x of out) x.total = Math.round((x.base + x.uma + x.oka + x.tobi) * 10) / 10;
+    return out;
+  };
   // ラッキーで「有効牌の引き直し」が起きる確率（1向聴で有効牌を引けなかったツモのうち）
   const LUCK_REDRAW_P = 0.3;
   const byId = (a, b) => a - b;
@@ -1204,6 +1252,9 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       // 前の局で和了ったコンピューターは、次の局だけラッキーが1回増える（使わなければその局で消える）
       this.luckBonus = r && r.luckBonus ? r.luckBonus.slice() : [0, 0, 0, 0];
       this.ended = false;
+      this.busted = [];      // 直前の局で0点より下になった（飛んだ）席
+      this.lastTobi = null;  // 直前の局で飛ばした人と飛んだ人
+      this.tobiEnd = null;   // トビで終わったときの、トビ賞の受け渡し
       this.history = [];
       this.players = null;
       this.current = this.dealer;
@@ -1215,7 +1266,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       let rank = this.ranking();
       if (this.kyoutaku > 0) { this.scores[rank[0]] += this.kyoutaku * 1000; this.kyoutaku = 0; }
       rank = this.ranking();
-      await this.emit('gameEnd', { ranking: rank, scores: this.scores.slice() });
+      const settle = MJ.settle(this.scores, this.rules, rank, this.tobiEnd);
+      await this.emit('gameEnd', { ranking: rank, scores: this.scores.slice(), settle, tobi: this.tobiEnd || null });
       return rank;
     }
     ranking() {
@@ -1603,13 +1655,17 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         deltas[from] -= pay; deltas[winner] += pay;
       }
       deltas[winner] += 1000 * this.kyoutaku;
+      const cp = MJ.capPayments(this.scores, deltas, [winner], this.rules);
+      for (let s = 0; s < 4; s++) deltas[s] = cp.deltas[s];
+      this.busted = cp.busted;
+      this.lastTobi = cp.busted.length ? { to: [winner], from: cp.busted } : null;
       const before = this.scores.slice();
       for (let s = 0; s < 4; s++) this.scores[s] += deltas[s];
       const hand = W.hand.slice();
       if (f.tsumo) hand.splice(hand.indexOf(tile), 1);
       const rec = {
         type: 'agari', round: this.roundLabel(), honba: this.honba, sticks: this.kyoutaku, dealer: this.dealer,
-        winner, from, tsumo: !!f.tsumo, result: res, deltas, before, after: this.scores.slice(),
+        winner, from, tsumo: !!f.tsumo, result: res, deltas, before, after: this.scores.slice(), busted: cp.busted, short: cp.short,
         hand, melds: W.melds.map(cloneMeld), winTile: tile,
         dora: this.doraIndicators(), ura: W.riichi && this.rules.ura !== false ? this.uraIndicators() : [],
       };
@@ -1626,11 +1682,16 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const n = tenpai.filter(Boolean).length;
       const deltas = [0, 0, 0, 0];
       if (n > 0 && n < 4) for (let s = 0; s < 4; s++) deltas[s] = tenpai[s] ? 3000 / n : -3000 / (4 - n);
+      const recv = [0, 1, 2, 3].filter(s => tenpai[s] && n < 4);
+      const cp = MJ.capPayments(this.scores, deltas, recv, this.rules);
+      for (let s = 0; s < 4; s++) deltas[s] = cp.deltas[s];
+      this.busted = cp.busted;
+      this.lastTobi = cp.busted.length ? { to: recv, from: cp.busted } : null;
       const before = this.scores.slice();
       for (let s = 0; s < 4; s++) this.scores[s] += deltas[s];
       const rec = {
         type: 'ryuukyoku', round: this.roundLabel(), honba: this.honba, sticks: this.kyoutaku, dealer: this.dealer,
-        tenpai, deltas, before, after: this.scores.slice(),
+        tenpai, deltas, before, after: this.scores.slice(), busted: cp.busted, short: cp.short,
         hands: this.players.map((P, s) => (tenpai[s] ? P.hand.slice() : null)),
         melds: this.players.map(P => P.melds.map(cloneMeld)),
       };
@@ -1643,7 +1704,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     nextKyoku(dealerKeeps, wasDraw) {
       if (!wasDraw) { if (dealerKeeps) this.honba++; else this.honba = 0; }
       const lastWind = this.rules.length === 'tonpu' ? 0 : 1;
-      if (this.rules.tobi && this.scores.some(x => x < 0)) { this.ended = true; return; }
+      if (this.rules.tobi && (this.busted.length || this.scores.some(x => x < 0))) { this.tobiEnd = this.lastTobi; this.ended = true; return; }
       const allLast = this.roundWind === lastWind && this.kyoku === 3;
       if (dealerKeeps) {
         if (allLast && this.rules.agariYame && this.ranking()[0] === this.dealer) this.ended = true;
@@ -2779,7 +2840,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   const BGM = BGM_SONG.concat(BGM_ENV);
   const defaults = () => ({
     v: 5,
-    rules: { length: 'tonnan', startScore: 25000, aka: true, kuitan: true, ura: true, tobi: true, kiriage: false, agariYame: true },
+    rules: { length: 'tonnan', startScore: 25000, aka: true, kuitan: true, ura: true, tobi: true, hakoshita: false, tobiPrize: 0, uma: '10-20', oka: true, kiriage: false, agariYame: true },
     off: [],
     seats: ['auto', 'auto', 'auto'],
     styles: Object.fromEntries(MJ.CHARS.map(c => [c.key, Object.assign({}, c.style)])),
@@ -2881,8 +2942,10 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       this.el.scrollTop = y;
     }
     seg(path, opts, cur, cls) {
+      // cls に dim を付けると、いまは使われない設定として薄くし、押せなくする
+      const off = !!cls && /\bdim\b/.test(cls);
       return `<div class="seg${cls ? ' ' + cls : ''}" role="group">${opts.map(([v, label]) =>
-        `<button type="button" data-set="${path}" data-val="${esc(JSON.stringify(v))}" aria-pressed="${JSON.stringify(v) === JSON.stringify(cur)}">${label}</button>`).join('')}</div>`;
+        `<button type="button" data-set="${path}" data-val="${esc(JSON.stringify(v))}" aria-pressed="${JSON.stringify(v) === JSON.stringify(cur)}"${off ? ' disabled' : ''}>${label}</button>`).join('')}</div>`;
     }
     row(label, ctrl, col) { return `<div class="srow${col ? ' col' : ''}"><span class="sl">${label}</span>${ctrl}</div>`; }
     det(id, summary, body, cls) {
@@ -2904,14 +2967,25 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       // ルール
       h += `<section class="ss"><h3>対局のルール</h3>
         ${this.row('対局の長さ', this.seg('rules.length', [['tonpu', '東風戦'], ['tonnan', '東南戦']], R.length))}
-        ${this.row('持ち点', this.seg('rules.startScore', [[25000, '25,000'], [30000, '30,000']], R.startScore))}
         ${this.row('赤ドラ', this.seg('rules.aka', yn, R.aka))}
         ${this.row('喰いタン', this.seg('rules.kuitan', yn, R.kuitan))}
         ${this.row('裏ドラ', this.seg('rules.ura', yn, R.ura))}
-        ${this.row('トビ終了', this.seg('rules.tobi', yn, R.tobi))}
         ${this.row('切り上げ満貫', this.seg('rules.kiriage', yn, R.kiriage))}
         ${this.row('アガリ止め', this.seg('rules.agariYame', yn, R.agariYame))}
-        <p class="note">トビ終了：だれかの点数が0点より下になったら終わり。切り上げ満貫：30符4翻・60符3翻を満貫にします。アガリ止め：最後の局で親が1位で和了ったら終わり。</p></section>`;
+        <p class="note">切り上げ満貫：30符4翻・60符3翻を満貫にします。アガリ止め：最後の局で親が1位で和了ったら終わり。</p></section>`;
+
+      // 点数のルール（対局の終わりのポイントの出し方）
+      const ka = (R.startScore || 25000) + (R.oka ? 5000 : 0);
+      h += `<section class="ss"><h3>点数のルール</h3>
+        ${this.row('持ち点', this.seg('rules.startScore', [[25000, '25,000'], [30000, '30,000']], R.startScore))}
+        ${this.row('トビ終了', this.seg('rules.tobi', yn, R.tobi))}
+        ${this.row('ハコ下清算', this.seg('rules.hakoshita', yn, R.tobi ? R.hakoshita : true, R.tobi ? '' : 'dim'))}
+        ${this.row('トビ賞', this.seg('rules.tobiPrize', [[0, 'なし'], [10, '10'], [20, '20']], R.tobi ? R.tobiPrize : 0, R.tobi ? '' : 'dim'))}
+        ${this.row('ウマ', this.seg('rules.uma', [['none', 'なし'], ['5-10', 'ゴットー'], ['10-20', 'ワンツー']], R.uma))}
+        ${this.row('オカ', this.seg('rules.oka', yn, R.oka))}
+        <p class="note">対局の終わりに、持ち点を「ポイント」に直して順位を決めます。ポイント＝（持ち点 − ${ka.toLocaleString('ja-JP')}点）÷1,000 ＋ ウマ ＋ オカ ＋ トビ賞。</p>
+        <p class="note">トビ終了：だれかの点数が0点より下になったら終わり。ハコ下清算：「なし」は、0点より下になった分を払いません（受け取る人の分もその分だけ減ります）。「あり」は、マイナスの分もそのまま清算します。トビ終了が「なし」のときは、マイナスのまま続けるので「あり」と同じです。</p>
+        <p class="note">トビ賞：だれかを0点より下にした人が、飛んだ人から受け取るポイント。ウマ：順位で受け渡すポイント（ゴットー＝1位＋10・2位＋5・3位−5・4位−10、ワンツー＝1位＋20・2位＋10・3位−10・4位−20）。オカ：持ち点より5,000点多い点数を基準にして、その差の4人分（20ポイント）をトップが受け取ります（25,000点持ち30,000点返し）。</p></section>`;
 
       // 役
       const off = new Set(S.off);
@@ -3360,7 +3434,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       for (const [k, n] of Object.entries(gs.yaku)) st.yaku[k] = (st.yaku[k] || 0) + n;
       st.yakuman = st.yakuman.concat(gs.yakuman).slice(-30);
       if (gs.best && (!st.best || gs.best.points > st.best.points)) st.best = gs.best;
-      st.recent.unshift({ date: today(), rank, score, len: info.len, cast: info.cast });
+      st.recent.unshift({ date: today(), rank, score, len: info.len, cast: info.cast, pt: info.pt == null ? null : info.pt });
       st.recent = st.recent.slice(0, 10);
       save(st);
       return st;
@@ -3402,7 +3476,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const b = st.best;
       const bestHTML = b ? `<p class="bigv">${num(b.points)}点<small>${b.yakuman ? '役満' : (b.limit || b.han + '翻' + b.fu + '符')}・${b.tsumo ? 'ツモ' : 'ロン'}</small></p><p class="note">${b.yaku.join('・')}（${b.round}、${b.date}）</p>` : '<p class="note">まだ和了がありません。</p>';
       const ym = st.yakuman.length ? `<section class="ss"><h3>役満</h3><ul class="ylist">${st.yakuman.slice().reverse().map(y => `<li><span>${y.name}</span><b>${y.date}</b></li>`).join('')}</ul></section>` : '';
-      const recent = `<table class="rtab"><tr><th>日付</th><th>順位</th><th>持ち点</th></tr>${st.recent.map(r => `<tr><td>${r.date}</td><td class="rk${r.rank + 1}">${r.rank + 1}位</td><td class="n">${num(r.score)}</td></tr>`).join('')}</table>`;
+      const ptTxt = v => (v == null ? '—' : (v > 0 ? '+' : v < 0 ? '−' : '±') + (Math.abs(v) % 1 ? Math.abs(v).toFixed(1) : Math.abs(v)));
+      const recent = `<table class="rtab"><tr><th>日付</th><th>順位</th><th>持ち点</th><th>ポイント</th></tr>${st.recent.map(r => `<tr><td>${r.date}</td><td class="rk${r.rank + 1}">${r.rank + 1}位</td><td class="n">${num(r.score)}</td><td class="n">${ptTxt(r.pt)}</td></tr>`).join('')}</table>`;
       const clear = this.ask
         ? `<div class="squit ask"><p>記録をすべて消しますか？元には戻せません。</p><div class="sbtns"><button type="button" class="sbtn danger" data-clear="yes">消す</button><button type="button" class="sbtn" data-clear="no">やめる</button></div></div>`
         : `<button type="button" class="sbtn" data-clear="ask">記録を消す</button>`;
@@ -4213,7 +4288,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           return;
         case 'gameEnd':
           this.ev = this.endFace(d);
-          if (this.gs) { MJ.Stats.commit(this.gs, d.ranking.indexOf(0), d.scores[0], { len: g.rules.length, cast: this.cast.slice(1).map(c => c.short) }); this.gs = null; }
+          if (this.gs) { MJ.Stats.commit(this.gs, d.ranking.indexOf(0), d.scores[0], { len: g.rules.length, cast: this.cast.slice(1).map(c => c.short), pt: d.settle ? d.settle[0].total : null }); this.gs = null; }
           this.render();
           se('end');
           await this.showEnd(d);
@@ -5706,7 +5781,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const kyoutaku = rec.type === 'agari' ? 0 : rec.sticks;
       const order = [0, 1, 2, 3].map(i => (g.oya0 + i) % 4);
       const top = order.slice().sort((a, b) => rec.after[b] - rec.after[a] || order.indexOf(a) - order.indexOf(b))[0];
-      let ended = !!R.tobi && rec.after.some(x => x < 0);
+      let ended = !!R.tobi && ((rec.busted && rec.busted.length > 0) || rec.after.some(x => x < 0));
       const allLast = rw === lw && ky === 3;
       if (keeps) { if (allLast && R.agariYame && top === dealer) ended = true; }
       else { ky++; dealer = (dealer + 1) % 4; if (ky === 4) { ky = 0; rw++; } if (rw > lw) ended = true; }
@@ -5752,16 +5827,36 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         <div class="payers">${payers.map(s => fig(s, 'pay', pts(r.deltas[s]) + (g.players[s].riichi ? '<small>リー棒も</small>' : ''))).join('')}${sticks.map(s => fig(s, 'stk', 'リー棒 -1,000')).join('')}</div></div>${dropOthers.map(s => this.dropRow(s)).join('')}`;
       return this.overlay(`<div class="ct win">${r.tsumo ? 'ツモ' : 'ロン'}</div>
         <div class="cw">${this.nm(r.winner)}の和了${r.tsumo ? '（3人が払います）' : `（${this.nm(r.from)}の放銃）`}</div>
-        ${head}${this.agariBody(r)}${this.scoreTable(r)}${this.nextStandHTML(r)}${this.histHTML(true)}`, '次へ');
+        ${head}${this.agariBody(r)}${this.scoreTable(r)}${this.tobiNote(r)}${this.nextStandHTML(r)}${this.histHTML(true)}`, '次へ');
     }
     showRyuu(r) {
       const rows = [0, 1, 2, 3].map(s => `<div class="rr2"><span class="rw">${this.av(s, 'sm', 'me_normal')}${this.nm(s)}</span><span class="${r.tenpai[s] ? 'tp' : 'nt'}">${r.tenpai[s] ? 'テンパイ' : 'ノーテン'}</span>${r.hands[s] ? `<span class="rh2">${r.hands[s].map(id => tile(id)).join('')}${r.melds[s].map(m => meldHTML(m, s)).join('')}</span>` : ''}</div>`).join('');
-      return this.overlay(`<div class="chead"><div class="ct ryu">流局</div>${this.av(0, 'xl')}</div>${rows}${this.dropLine(r)}${this.scoreTable(r)}${this.nextStandHTML(r)}${this.histHTML(true)}`, '次へ');
+      return this.overlay(`<div class="chead"><div class="ct ryu">流局</div>${this.av(0, 'xl')}</div>${rows}${this.dropLine(r)}${this.scoreTable(r)}${this.tobiNote(r)}${this.nextStandHTML(r)}${this.histHTML(true)}`, '次へ');
+    }
+    // トビの知らせ（だれが0点より下になったか。ハコ下清算なしなら、払わなかった点数も）
+    tobiNote(r) {
+      if (!r.busted || !r.busted.length) return '';
+      const R = this.g.rules, names = r.busted.map(s => this.nm(s)).join('・');
+      const cut = r.short > 0 ? `ハコ下清算なしなので、足りない${num(r.short)}点は払いません（受け取る点数もその分だけ減ります）。` : '';
+      return `<p class="tobi">${names}が0点より下になりました。${R.tobi ? 'トビで対局は終わりです。' : 'トビ終了なしなので、このまま続けます。'}${cut}</p>`;
+    }
+    // 対局の終わりのポイントの説明（ウマ・オカ・トビ賞）
+    settleNote() {
+      const R = this.g.rules, st = R.startScore || 25000, ka = st + (R.oka ? 5000 : 0);
+      const uma = { none: 'なし', '5-10': 'ゴットー（＋10・＋5・−5・−10）', '10-20': 'ワンツー（＋20・＋10・−10・−20）' }[R.uma] || 'なし';
+      return `<p class="note stl">ポイント＝（持ち点 − ${num(ka)}点）÷1,000 ＋ ウマ ＋ オカ${R.tobi && R.tobiPrize ? ' ＋ トビ賞' : ''}。ウマ：${uma}。オカ：${R.oka ? `あり（${num(st)}点持ち${num(ka)}点返し、トップに＋${(4 * (ka - st)) / 1000}）` : 'なし'}。${R.tobi ? `ハコ下清算：${R.hakoshita ? 'あり' : 'なし'}。トビ賞：${R.tobiPrize ? R.tobiPrize + 'ポイント' : 'なし'}。` : 'トビ終了なし。'}</p>`;
     }
     async showEnd(d) {
-      const rows = d.ranking.map((s, i) => `<div class="rk${s === 0 ? ' me' : ''}"><b>${i + 1}位</b><span class="pw">${this.av(s, 'md')}${this.cast[s].name}</span><span class="n">${num(d.scores[s])}点</span></div>`).join('');
+      const sg = v => (v > 0 ? '＋' : v < 0 ? '−' : '±') + (Math.abs(v) % 1 ? Math.abs(v).toFixed(1) : Math.abs(v));
+      const st = d.settle || null;
+      const rows = d.ranking.map((s, i) => {
+        const x = st && st[s];
+        const pt = x ? `<b class="fpt ${x.total > 0 ? 'plus' : x.total < 0 ? 'minus' : ''}">${sg(x.total)}</b>` : '';
+        const parts = x ? [`点数 ${sg(x.base)}`].concat(x.uma ? [`ウマ ${sg(x.uma)}`] : [], x.oka ? [`オカ ${sg(x.oka)}`] : [], x.tobi ? [`トビ賞 ${sg(x.tobi)}`] : []).join('・') : '';
+        return `<div class="rk${s === 0 ? ' me' : ''}${x ? ' wpt' : ''}"><b>${i + 1}位</b><span class="pw">${this.av(s, 'md')}${this.cast[s].name}</span><span class="n">${num(d.scores[s])}点</span>${x ? `<small class="rkd">${parts}</small>` : ''}${pt}</div>`;
+      }).join('');
       const luck = MJ.Settings.data.luckOpen ? `<h3 class="hh">ラッキー（隠し設定）</h3><p class="hy">${this.g.luckLog.length ? this.g.luckLog.map(e => `${e.round}：${this.nm(e.seat)}（${MJ.LUCK_NAMES[e.type]}）`).join('<br>') : 'この半荘では使われませんでした'}</p>` : '';
-      const v = await this.overlay(`<div class="chead">${this.av(0, 'xxl')}<div class="ct end">対局終了</div></div><div class="rank">${rows}</div>${luck}
+      const v = await this.overlay(`<div class="chead">${this.av(0, 'xxl')}<div class="ct end">対局終了</div></div><div class="rank">${rows}</div>${st ? this.settleNote() : ''}${luck}
         ${this.g.history.length ? `<h3 class="hh">局ごとの結果</h3>${this.histList(this.g.history.length)}` : ''}`,
         'もう一度遊ぶ', '<button type="button" class="subbtn" id="totitle">最初の画面へ</button>');
       if (v === 'title') { $('#board').hidden = true; $('#title-scr').hidden = false; this.g = null; this.updateTitle(); }
