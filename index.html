@@ -199,11 +199,6 @@ p.cmp.hti{margin:8px 0 4px}
 .notes li{color:#ffd0b5}
 .ok{color:#9be3b4}
 .note{font-size:13px;color:var(--mute)}
-.yr{display:grid;grid-template-columns:minmax(0,1fr) auto 4.2em;gap:2px 8px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.yn{font-weight:700}
-.yn small{margin-left:6px;font-size:13px;font-weight:400;color:var(--mute)}
-.ys{font-size:14px;color:var(--mute)}
-.yp{text-align:right;font-size:17px}
 .dgh,.dg{display:grid;grid-template-columns:96px 56px 56px minmax(0,1fr);gap:6px;align-items:center}
 .dgh{font-size:13px;color:var(--mute);border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:3px}
 .dg{padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -446,8 +441,6 @@ p.cmp.hti{margin:8px 0 4px}
 .tpw{display:flex;flex-wrap:wrap;gap:3px}
 .tpn{font-size:13px;line-height:1.35;text-align:right;color:var(--mute)}
 .tpn b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
-.yp.fix{color:#f6c344}
-.yp.tx{font-size:14px}
 .tk.call{border:2px solid #f6c344}
 .cr{display:grid;grid-template-columns:minmax(0,1.3fr) 4.6em minmax(0,1fr) auto;align-items:center;gap:6px 8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px;line-height:1.3}
 .cr.ch2{font-size:13px;color:var(--mute);padding:2px 0}
@@ -529,19 +522,6 @@ details.sec[open]>summary{margin-bottom:8px}
 .ukd>summary::after{content:"▼";font-size:14px;color:var(--acc)}
 .ukd[open]>summary::after{content:"▲"}
 /* 役ごとの狙い */
-.aim{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.aim.nocut{grid-template-columns:minmax(0,1fr) auto}
-.acut{--s:30px;display:flex;flex-direction:column;align-items:center;gap:1px}
-.acut small{font-size:11px;color:var(--mute);white-space:nowrap}
-.am{display:flex;flex-direction:column;min-width:0}
-.an{font-size:16px}
-.an small{margin-left:6px;font-size:13px;font-weight:400;color:var(--mute)}
-.an i{margin-left:8px;font-style:normal;font-size:13px;color:#ffe28a}
-.ad{font-size:14px;color:var(--mute)}
-.afs{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
-.af{padding:1px 7px;border-radius:7px;background:rgba(255,120,80,.2);font-size:12px;color:#ffc2a8}
-.ap{font-size:17px;text-align:right}
-.anotes p{margin:3px 0;font-size:14px}
 /* 守りの思考：人ごとの欄 */
 .dfp{margin:8px 0;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
 .dfp.hot{border-color:rgba(255,90,90,.6);background:rgba(255,80,80,.08)}
@@ -594,6 +574,10 @@ details.sec[open]>summary{margin-bottom:8px}
 .rvm>span{margin-right:2px;align-self:center}
 .rvm .meld:first-of-type{margin-left:0}
 .rvn{margin:4px 0}
+/* 文の中の小さな牌（宣言牌のマタギ筋など） */
+.it{--s:19px;display:inline-block;margin:0 1px;line-height:0;vertical-align:-7px}
+.it .t{vertical-align:baseline}
+.nw{white-space:nowrap}
 .lg.tg{background:#3c4a43;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
 /* 思考の画面の手牌の下：おすすめの行動（押せる物は置かない。手牌を画面のフチから離す役目もある） */
 #advbar{display:none}
@@ -641,6 +625,35 @@ details.sec[open]>summary{margin-bottom:8px}
 .rtab .rk1{color:#ffd54a;font-weight:800}
 .sbtns{display:flex;gap:8px}
 .sbtns .sbtn{flex:1}
+
+/* 攻めの思考：おすすめ・まっすぐ進めると・役作りの候補 */
+.plrec .adv.key{margin:0;font-size:17px;line-height:1.5}
+.plrec .adv.key b{font-size:1.08em}
+.plrec .it{--s:21px;vertical-align:-7px}
+.plb p{margin:3px 0;font-size:15px;line-height:1.6}
+.plb .it,.plc .it{--s:21px;vertical-align:-8px}
+.plc{margin:8px 0 0;padding:9px 10px 7px;border-radius:10px;background:rgba(255,255,255,.05);border-left:4px solid #8a9a92}
+.plc.pgo{border-left-color:#f6c344;background:rgba(246,195,68,.09)}
+.plc.pok{border-left-color:#5fe08f}
+.plh{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px}
+.plh .mk{font-size:19px;line-height:1}
+.plc.pgo .mk{color:#f6c344}
+.plc.pok .mk{color:#5fe08f}
+.plc.pno .mk{color:#b8c4be}
+.pn{font-size:17px}
+.pn small{margin-left:6px;font-size:13px;font-weight:400;color:var(--mute)}
+.pn i{margin-left:8px;font-style:normal;font-size:13px;color:#ffe28a}
+.pds{font-size:14px;color:var(--mute)}
+.plv{margin:4px 0 2px;font-size:15px}
+.pls{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:5px 0 2px;font-size:14px}
+.plk{font-size:13px;color:var(--mute)}
+.shs{display:inline-flex;gap:1px;padding:2px;border-radius:5px;background:rgba(0,0,0,.22)}
+.shs .it{margin:0;vertical-align:0}
+.it.ms{opacity:.38;filter:grayscale(.5)}
+.it.ms .t{outline:1.5px dashed rgba(255,255,255,.75);outline-offset:-2px;border-radius:3px}
+.plcut,.plfr{margin:3px 0;font-size:14px}
+.plfr{color:#ffc2a8}
+.plw{margin:4px 0 0;font-size:14.5px;line-height:1.6;color:#e8efe9}
 
 </style>
 </head>
@@ -1860,7 +1873,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   // 部品5：作りやすい役（役ごとの向聴数と、テンパイまで届く見込み）
   // evMap（牌の種類ごとの、ふだんの向聴数と有効牌）を渡すと、同じくらいの切り方のうち、ふだんの手の進みも良い方を選ぶ。
   // 返す cut は「その役を狙うなら切る牌」、miss は「その役にまだ足りない牌」（思考画面の攻めの思考で使う）
-  T.yakuChances = (v, c, vis, U, r, mustDiscard, evMap) => {
+  // pref（おすすめの切る牌）を渡すと、その役でも同じ向聴になる切り方なら、おすすめと同じ牌を選ぶ
+  T.yakuChances = (v, c, vis, U, r, mustDiscard, evMap, pref) => {
     const ms = v.myMelds, k = ms.length;
     const closed = ms.every(m => m.type === 'ankan');
     const yh = new Set([31, 32, 33, v.seatWinds[v.seat], v.roundWindKind]);
@@ -1873,7 +1887,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       let mc = 0;
       for (const set of sets) for (const x of set) { if (e[x] > 0) e[x]--; else { miss[x] = (miss[x] || 0) + 1; mc++; } }
       const restS = R(e, kk + sets.length);
-      return { s: mc + restS, miss, mc, rest: e, rk: kk + sets.length, restS };
+      return { s: mc + restS, miss, mc, rest: e, rk: kk + sets.length, restS, sets };
     };
     const reserve = (d, sets, kk) => { const r = reserveD(d, sets, kk); return r ? r.s : 99; };
     const bestOf = (d, pats, kk) => {
@@ -1923,6 +1937,22 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     seqYaku('三色同順', [0, 1, 2, 3, 4, 5, 6].map(n => [n, 9 + n, 18 + n]));
     seqYaku('一気通貫', [0, 1, 2].map(su => [su * 9, su * 9 + 3, su * 9 + 6]));
     if ((on('混全帯么九') || on('純全帯么九')) && ms.every(yaoMeld)) add('混全帯么九', d => MJ.shantenCons(d, k, 'chanta'));
+    // 三暗刻：対子・暗刻のうち3つを暗刻にする形（暗槓はもう暗刻として数える）
+    if (on('三暗刻')) {
+      const ank = ms.filter(m => m.type === 'ankan').length, need = 3 - ank;
+      const cand = [];
+      for (let x = 0; x < 34; x++) if (c[x] >= 2) cand.push(x);
+      const pats = [];
+      const comb = (from, start, pick, acc) => {
+        if (acc.length === pick) { pats.push(acc.map(x => [x, x, x])); return; }
+        for (let i = start; i < from.length; i++) comb(from, i + 1, pick, acc.concat([from[i]]));
+      };
+      if (need > 0 && k + need <= 4) {
+        if (cand.length >= need) comb(cand, 0, need, []);
+        else if (cand.length === need - 1) for (let x = 0; x < 34; x++) if (c[x] === 1) pats.push(cand.concat([x]).map(y => [y, y, y]));
+      }
+      if (pats.length) add('三暗刻', d => Math.min(...pats.map(p => reserve(d, p, k))), null, d => bestOf(d, pats, k));
+    }
     if (k === 0 && on('七対子') && MJ.forms.chiitoi) add('七対子', d => MJ.shantenChiitoi(d));
     if (on('対々和') && ms.every(m => m.type !== 'chi')) add('対々和', d => MJ.shantenCons(d, k, 'toitoi'));
     for (const [name, honors] of [['混一色', true], ['清一色', false]]) {
@@ -1939,6 +1969,47 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         return SUITN[best];
       });
     }
+    // 目指す形：sets（そろえる面子）・drop（切っていく牌）・pairs（七対子）・fix（平和で直したい形）
+    const shapeOf = (name, fn) => { const def = defs.find(x => x.name === name); if (def) def.shape = fn; };
+    const listOf = (d, pred) => { const out = []; for (let x = 0; x < 34; x++) for (let i = 0; i < d[x]; i++) if (pred(x)) out.push(x); return out; };
+    shapeOf('断么九', d => ({ type: 'drop', kinds: listOf(d, MJ.isYaochu) }));
+    shapeOf('混全帯么九', d => ({ type: 'drop', kinds: listOf(d, x => x < 27 && x % 9 >= 3 && x % 9 <= 5) }));
+    for (const [name, honors] of [['混一色', true], ['清一色', false]]) {
+      shapeOf(name, d => {
+        let bs = 99, su = 0;
+        for (let q = 0; q < 3; q++) {
+          if (!ms.every(m => (m.kind >= 27 ? honors : ((m.kind / 9) | 0) === q))) continue;
+          const n = listOf(d, x => (x >= 27 ? !honors : ((x / 9) | 0) !== q)).length;
+          if (n < bs) { bs = n; su = q; }
+        }
+        return { type: 'drop', kinds: listOf(d, x => (x >= 27 ? !honors : ((x / 9) | 0) !== su)) };
+      });
+    }
+    shapeOf('対々和', d => {
+      const ks = [];
+      for (let x = 0; x < 34; x++) if (d[x] >= 2) ks.push(x);
+      ks.sort((a, b) => d[b] - d[a] || a - b);
+      const sets = ks.slice(0, 4 - k).map(x => [x, x, x]);
+      if (ks.length > 4 - k) sets.push([ks[4 - k], ks[4 - k]]);
+      return { type: 'sets', sets };
+    });
+    shapeOf('七対子', d => {
+      const pairs = [], singles = [];
+      for (let x = 0; x < 34; x++) { if (d[x] >= 2) pairs.push(x); else if (d[x] === 1) singles.push(x); }
+      singles.sort((a, b) => (vis[a] - vis[b]) || a - b);
+      return { type: 'pairs', pairs: pairs.slice(0, 7), need: singles.slice(0, Math.max(0, 7 - pairs.length)) };
+    });
+    shapeOf('平和', d => {
+      const blocks = [], badHead = [];
+      for (let su = 0; su < 3; su++) {
+        const b = su * 9;
+        for (let n = 0; n <= 6; n++) if (d[b + n] && !d[b + n + 1] && d[b + n + 2]) blocks.push([b + n, b + n + 2]);
+        if (d[b] && d[b + 1] && !d[b + 2]) blocks.push([b, b + 1]);
+        if (d[b + 8] && d[b + 7] && !d[b + 6]) blocks.push([b + 7, b + 8]);
+      }
+      for (let x = 27; x < 34; x++) if (d[x] >= 2 && yh.has(x)) badHead.push(x);
+      return { type: 'fix', blocks, badHead };
+    });
     const ukeY = (def, d, s) => {
       let n = 0;
       for (let x = 0; x < 34; x++) {
@@ -1964,6 +2035,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           if (sx < bestS) { bestS = sx; cands = [x]; } else if (sx === bestS) cands.push(x);
         }
         if (evMap) cands.sort((a, b) => ((evMap[a] ? evMap[a].s : 9) - (evMap[b] ? evMap[b].s : 9)) || ((evMap[b] ? evMap[b].n : 0) - (evMap[a] ? evMap[a].n : 0)));
+        if (pref != null && cands.includes(pref)) cands = [pref];
         let bestU = -1, bestX = cands[0];
         for (const x of cands.slice(0, evMap ? 3 : 2)) {
           d[x]--;
@@ -1974,10 +2046,12 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         s = bestS; u = Math.max(0, bestU); cut = bestX;
         d[bestX]--;
       } else { s = def.S(d); u = ukeY(def, d, s); }
-      let p = T.reachProb(s, u, U, r);
+      let p = T.reachProb(s, u, U, r), shape = null;
+      if (def.shape && s < 20) shape = def.shape(d);
       if (def.detail && s < 20) {
         const D = def.detail(d);
         if (D) miss = Object.keys(D.miss).map(Number);
+        if (D && !shape) shape = { type: 'sets', sets: D.sets };
         if (D && s > 0) {
           const restNeed = D.restS + 1;
           let list = Object.entries(D.miss).map(([x, n]) => ({ left: Math.max(0, 4 - vis[x]), n }));
@@ -2002,7 +2076,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           p = pSpec * pGen;
         }
       }
-      return { name: def.name, s, u, p, label: def.label && s < 20 ? def.label(d) : '', cut, miss };
+      return { name: def.name, s, u, p, label: def.label && s < 20 ? def.label(d) : '', cut, miss, shape };
     }).filter(y => y.s < 20);
   };
 
@@ -2336,7 +2410,19 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     const rt = riichiTurn(v, o);
     if (v.riichi[o] && rt) {
       const d = R[rt - 1].tile >> 2;
-      riverLines.push(`${rt}巡目に立直${rt <= 6 ? '（早い立直）' : ''}。宣言牌は${KN(d)}${d >= 27 ? '（字牌＝安全牌を残しての立直なので、いい形の両面待ちが多い）' : '（宣言牌のマタギ筋・スジ引っかけに注意）'}。`);
+      // 文の中の ⟦牌の種類⟧ は、画面では小さな牌の絵になる
+      const TK = k => `⟦${k}⟧`;
+      riverLines.push(`${rt}巡目に立直${rt <= 6 ? '（早い立直）' : ''}。`);
+      if (d >= 27) riverLines.push(`宣言牌は${TK(d)}（字牌＝安全牌を残しての立直なので、いい形の両面待ちが多い）。`);
+      else {
+        const n = numOf(d), b0 = d - n + 1, K = x => TK(b0 + x - 1), ok = x => x >= 1 && x <= 9;
+        // マタギ筋：宣言牌のとなりを使った両面待ち（例：五なら 三‐六・四‐七）
+        const mt = [[n - 2, n + 1], [n - 1, n + 2]].filter(([x, y]) => ok(x) && ok(y));
+        const sj = [n - 3, n + 3].filter(ok);
+        let line = mt.length ? `宣言牌${TK(d)}のマタギ筋（${mt.map(([x, y]) => K(x) + '‐' + K(y)).join('、')}）に注意。` : `宣言牌${TK(d)}のとなり（${[n - 2, n - 1, n + 1, n + 2].filter(ok).map(K).join('・')}）を使った待ちに注意。`;
+        if (sj.length) line += `スジの${sj.map(K).join('・')}も、カンチャンなどの引っかけに注意。`;
+        riverLines.push(line);
+      }
       marks.push({ s: o, i: rt - 1, why: '宣言牌' });
     }
     const mp = manpinso(v, o);
@@ -3500,7 +3586,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   pt('t-tedashi', '用語', '手出し', 'ツモった牌ではなく、手の中の牌を切ることです。手の形が変わったしるしになります。', '手出し');
   pt('t-tsumogiri', '用語', 'ツモ切り', 'ツモった牌をそのまま切ることです。立直している人は、必ずツモ切りになります。', 'ツモ切り');
   pt('t-sengen', '用語', '宣言牌', '立直を宣言したときに切った牌です。横向きに置かれ、待ちのヒントになります。', '宣言牌');
-  pt('t-sujihikkake', '用語', 'スジ引っかけ', '捨て牌のスジで、安全そうに見える牌で待つことです。たとえば四を捨てておいて、一を嵌張やシャンポンで待つ形です。', '宣言牌のスジ');
+  pt('t-sujihikkake', '用語', 'スジ引っかけ', '捨て牌のスジで、安全そうに見える牌で待つことです。たとえば七を捨てておいて、四を嵌張（三・五）で待つ形です。七のスジの四は安全そうに見えますが、嵌張には当たります。', '宣言牌のスジ');
   pt('t-sobaten', '用語', 'ソバテン', '鳴いた直後に切った牌のそばが、待ちになっていることです。', 'ソバテン');
   pt('t-dorasoba', '用語', 'ドラそば', 'ドラのとなりや、2つとなりの牌のことです。ドラを使った待ちに当たりやすいとされます。', 'ドラそば');
   pt('t-awase', '用語', '合わせ打ち', '直前に上家が切った牌と同じ牌を切ることです。その巡のうちは誰にも当たらないので、安全に1枚切れます。', '合わせ打ち');
@@ -3692,6 +3778,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     return `<span class="t ${cls || ''}" ${attrs || ''}>${MJ.tileSVG(fid)}</span>`;
   }
   const side = (id, cls) => `<span class="sw">${tile(id, cls)}</span>`;
+  // 文の中の ⟦牌の種類⟧ を小さな牌の絵にする（読みの解説で、どの牌の話か見てわかるように）
+  const tkx = t => String(t).replace(/⟦(\d+)⟧‐⟦(\d+)⟧/g, '<span class="nw">⟦$1⟧‐⟦$2⟧</span>').replace(/⟦(\d+)⟧/g, (_, k) => `<span class="it">${tile(+k * 4 + 1)}</span>`);
   // 「三索を切ると」などの見出しに、手牌と同じくらいの大きさの牌の絵をつける
   const th3 = (kind, text) => `<h3 class="hti">${tile(kind * 4 + 1)}<span>${text}</span></h3>`;
   // 切り方の順番：向聴数 →（テンパイなら）残り枚数×点数 → 有効牌の枚数 → 残す値打ち（ドラ・役牌の対子）→ 危険度
@@ -3807,8 +3895,6 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   const fmtPay = (res, tsumo) => !res ? '役なし' : tsumo ? (res.pay.all ? num(res.pay.each) + 'オール' : num(res.pay.other) + '・' + num(res.pay.dealer)) : num(res.pay.ron);
   // 和了りの点数の大きさ（くらべる用）：ロンの点数。ロンできないときはツモの合計の半分
   const winPts = (x, furiten) => (!furiten && x.ron ? x.ron.pay.total : x.tsumo ? x.tsumo.pay.total * 0.5 : 0);
-  // 役の名前を、作りやすい役の欄の名前にそろえる
-  const yakuRow = n => (/^(役牌|自風|場風)/.test(n) ? '役牌' : n === '純全帯么九' ? '混全帯么九' : n === '二盃口' ? '一盃口' : n === 'ダブル立直' ? '立直' : n);
   // おすすめの次に良い切り方（2つまで）。順番は、おすすめを決めるときと同じ
   const altsHTML = A => {
     const seen = new Set([A.best.kind]), alts = [];
@@ -4587,7 +4673,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       // 攻めの思考で「その役を狙うなら何を切るか」を選ぶとき、ふだんの手の進みも良い切り方を優先する
       let evMap = null;
       if (A.ev) { evMap = []; for (const e of A.ev) evMap[e.kind] = e; }
-      A.yaku = T.yakuChances(v, c, vis, U, r, must, evMap);
+      A.yaku = T.yakuChances(v, c, vis, U, r, must, evMap, must ? A.best.kind : null);
       A.reads = others.map(o => T.readOpponent(v, o));
       A.NM = this.names(seat);
       A.rr = others.map(o => T.riverRead(v, o, A.NM));
@@ -5002,40 +5088,6 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       }).join('');
       return `<div class="blk"><h3>${title}</h3><div class="tpos">${rows}</div>${all.length > list.length ? `<p class="note">ほかにも${all.length - list.length}通りあります。</p>` : ''}<p class="note">上ほど「残り枚数×点数」が大きい切り方です。点数は${closed && !A.v.riichi[0] ? '立直したときの' : ''}ロンの点数（裏ドラは数えていません）。タップすると、その切り方の待ちと点数を上に出します。</p></div>`;
     }
-    yakuBlock(A) {
-      const v = A.v, me = A.seat;
-      const closed = v.myMelds.every(m => m.type === 'ankan');
-      // いまの手（切る牌を決めたあとの13枚）で和了ったとき、その役がつく和了り牌の割合
-      const tgt = A.must ? (me ? A.best : this.selTarget(A).e) : A.cur;
-      const W = tgt && tgt.s <= 0 ? tgt.win : null;
-      const live = W ? W.ws.filter(x => x.left > 0) : [];
-      const total = live.reduce((t, x) => t + x.left, 0);
-      const share = name => {
-        if (!total) return 0;
-        let n = 0;
-        for (const x of live) { const r = x.ron || x.tsumo; if (r && r.yaku.some(y => yakuRow(y.name) === name)) n += x.left; }
-        return n / total;
-      };
-      const meldYakuhai = v.myMelds.some(m => m.type !== 'chi' && T.isYakuhai(v, m.kind));
-      const rows = A.yaku.map(y => {
-        let p = Math.min(y.p, 0.99), st = y.s <= 0 ? 'テンパイ' : 'あと' + y.s + '向聴', txt = null;
-        if (y.name === '立直') {
-          if (v.riichi[me]) { p = 1; st = '立直中'; }
-          else if (W && closed) { p = null; st = 'テンパイ'; txt = '宣言で確定'; }
-          else if (y.s <= 0 && A.must) { p = null; st = '別の切り方でテンパイ'; txt = '切り方しだい'; }
-        } else if (y.name === '役牌' && meldYakuhai) { p = 1; st = '鳴いて確定'; }
-        else if (W) {
-          const sh = share(y.name);
-          if (sh >= 1) { p = 1; st = 'テンパイ・確定'; }
-          else if (sh > 0) { p = sh; st = 'テンパイ・高めでつく'; }
-          else if (y.s <= 0) { p = null; st = '別の切り方でテンパイ'; txt = '切り方しだい'; }
-        } else if (y.s <= 0 && A.must) { p = null; st = '別の切り方でテンパイ'; txt = '切り方しだい'; }
-        return Object.assign({}, y, { p, st, txt, key: p == null ? (txt === '宣言で確定' ? 0.995 : 0.5) : p });
-      }).sort((a, b) => b.key - a.key || a.s - b.s).slice(0, 8);
-      const html = rows.map(y => `<div class="yr"><span class="yn">${y.name}${y.label ? `<small>${y.label}</small>` : ''}</span><span class="ys">${y.st}</span><b class="yp${y.p === 1 ? ' fix' : ''}${y.txt ? ' tx' : ''}">${y.txt || pct(y.p)}</b><div class="bg"><i style="width:${((y.p || 0) * 100).toFixed(1)}%"></i></div></div>`).join('');
-      const who = A.seat ? this.nm(A.seat) + 'が' : '';
-      return `<div class="blk"><h3>${who}作りやすい役</h3>${html || '<p class="note">いまの形から狙える役が見つかりません</p>'}<p class="note">100％は「いま和了れば、どの和了り牌でも必ずつく（確定）」ときだけです。テンパイしている役は、残りの和了り牌のうち、その役がつく牌の割合を出しています（例：三色が高めでだけつく）。テンパイ前の％は、残りツモ${A.r}回のうちに、その役の形でテンパイまで届く見込みで、自分のツモだけで計算した目安です。</p></div>`;
-    }
     // ポン・チーできるとき：鳴いた場合と鳴かない場合をくらべる（下の帯の「おすすめの行動」でも使う）
     callAdvice(A) {
       const p = this.prompt;
@@ -5077,18 +5129,201 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     }
 
     // ---- 2. 攻めの思考（ふだんはたたんでおき、自分の配牌で何が狙えるか考えたいときに開く） ----
+    // 「まっすぐ進めると」（立直など、いちばん速い道）と、「役作りの候補」（何手戻って、何点増えて、狙う価値があるか）
     tkAttack(A) {
       const open = !!MJ.Settings.data.atkOpen;
       const title = A.seat ? `${this.nm(A.seat)}の攻めの思考` : '攻めの思考';
-      const top = A.yaku.filter(y => y.name !== '立直').slice().sort((a, b) => b.p - a.p).slice(0, 2);
-      const sum = top.length ? `手を伸ばすなら：${top.map(y => `${y.name} ${pct(y.p)}`).join('・')}` : '狙える役の見通し';
+      const P = this.planRows(A);
       let inner = '';
-      if (open) {
-        const rows = this.aimRows(A);
-        const notes = this.attackNotes(A, rows);
-        inner = this.aimsBlock(A, rows) + (notes.length ? `<div class="blk anotes">${notes.map(x => `<p>${x}</p>`).join('')}</div>` : '') + this.yakuBlock(A);
+      if (open) inner = this.planRecHTML(A, P) + this.planBaseHTML(A, P) + this.planCandsHTML(A, P);
+      return `<details class="tk sec atk" id="sec-atk" data-anc="sec-atk"${open ? ' open' : ''}><summary><h2 class="sech">${title}</h2><span class="atks">${P.sum}<small>${open ? '押すとたたみます' : '押すと開きます（役を狙うかどうかの判断に）'}</small></span></summary>${inner}</details>`;
+    }
+    planRows(A) {
+      if (A.plans) return A.plans;
+      const v = A.v, me = A.seat, c = A.c, KN = MJ.kindName;
+      const closed = v.myMelds.every(m => m.type === 'ankan');
+      const inRiichi = !!v.riichi[me];
+      const base = A.must ? A.best : A.cur;
+      const bs = Math.max(0, base.s);
+      const dealer = v.seatWinds[me] === 27;
+      const kiri = v.rules && v.rules.kiriage;
+      const pay = (han, fu) => (han > 0 ? MJ.payments(MJ.baseOf(han, fu, kiri).base, dealer, false).total : 0);
+      const doraK = v.doraIndicators.map(ind => MJ.doraOf(ind >> 2));
+      const doraN = k => doraK.filter(x => x === k).length;
+      // 13枚（切ったあと）の数え方
+      const after = cut => { const d = c.slice(); if (A.must && cut != null) d[cut]--; return d; };
+      const redKinds = v.hand.filter(id => MJ.isRedId(id)).map(id => id >> 2);
+      const redLeft = (d, drop) => redKinds.filter(k => d[k] > 0 && !(drop && drop.includes(k))).length;
+      const doraIn = (d, drop) => { let n = 0; for (let x = 0; x < 34; x++) n += Math.max(0, d[x] - (drop ? drop.filter(y => y === x).length : 0)) * doraN(x); return n; };
+      // 鳴いた面子のドラと役牌（もう確定している翻）
+      let meldDora = 0, meldYaku = 0;
+      for (const m of v.myMelds) {
+        for (const id of m.tiles || []) { meldDora += doraN(id >> 2); if (MJ.isRedId(id)) meldDora++; }
+        if (m.type !== 'chi' && m.kind >= 27) meldYaku += (m.kind >= 31 ? 1 : 0) + (m.kind === v.seatWinds[me] ? 1 : 0) + (m.kind === v.roundWindKind ? 1 : 0);
       }
-      return `<details class="tk sec atk" id="sec-atk" data-anc="sec-atk"${open ? ' open' : ''}><summary><h2 class="sech">${title}</h2><span class="atks">${sum}<small>${open ? '押すとたたみます' : '押すと開きます（役を狙うかどうかの判断に）'}</small></span></summary>${inner}</details>`;
+      const h0 = after(A.must ? base.kind : null);
+      const dora0 = doraIn(h0) + redLeft(h0) + meldDora;
+      // まっすぐ進めたときの点数（テンパイならその待ちの点数、まだなら立直＋ドラ＋確定している役の目安）
+      const W = base.s <= 0 ? base.win : null;
+      let basePts = 0, baseMin = 0, baseMax = 0, waits = [], left = 0;
+      if (W) {
+        const live = W.ws.filter(x => x.left > 0);
+        waits = W.ws.map(x => x.w);
+        left = live.reduce((t, x) => t + x.left, 0);
+        const vals = live.map(x => ({ n: x.left, p: winPts(x, W.furiten) }));
+        const tot = vals.reduce((t, x) => t + x.n, 0);
+        basePts = tot ? Math.round(vals.reduce((t, x) => t + x.n * x.p, 0) / tot) : 0;
+        const ps = vals.map(x => x.p).filter(x => x > 0);
+        baseMin = ps.length ? Math.min(...ps) : 0;
+        baseMax = ps.length ? Math.max(...ps) : 0;
+      } else {
+        const han = (closed || inRiichi ? 1 : 0) + meldYaku + (closed || meldYaku ? dora0 : 0);
+        basePts = closed || meldYaku ? pay(han, closed ? 40 : 30) : 0;
+      }
+      const pBase = base.s <= 0 ? 1 : T.reachProb(base.s, base.n, A.U, A.r);
+      const pTsumo = W && left ? T.pWithin(left, A.U, A.r) : 0;
+      // 裏ドラが1枚以上乗る見込み（裏ドラ表示が1枚のとき。見えていない牌から1枚めくると考えた目安）
+      let ura = 0;
+      if (closed) { for (let i = 0; i < 34; i++) if (h0[MJ.doraOf(i)] > 0) ura += Math.max(0, 4 - A.vis[i]); ura = A.U > 0 ? ura / A.U : 0; }
+      // 和了れる見込みの目安：テンパイまで届く見込み × テンパイしてから残りのツモで和了れる見込み
+      //（待ちの枚数 n、残り rr 回。ロンも入れて、1回の番に2回くらい和了りの機会があると考える）
+      const winRate = (n, rr, own) => (rr <= 0 || A.U <= 0 || n <= 0 ? 0 : 1 - Math.pow(Math.max(0, 1 - n / A.U), (own ? 1 : 2) * rr));
+      const drawsTo = (sh, u) => { let e = 0; for (let j = 0; j < sh; j++) e += A.U / Math.max(4, u * Math.pow(0.6, j)); return e; };
+      const pWin = (sh, u, p, n) => (sh <= 0 ? winRate(n, A.r) : p * winRate(n, Math.max(0, A.r - drawsTo(sh, u))));
+      const baseRound = Math.round(basePts / 100) * 100;
+      const pwBase = W ? winRate(left, A.r, W.furiten) : pWin(base.s, base.n, pBase, 6);
+      const evB = pwBase * basePts;
+      // 役作りの候補
+      const HAN = { 断么九: [1, 1], 平和: [1, 0], 役牌: [1, 1], 一盃口: [1, 0], 三色同順: [2, 1], 一気通貫: [2, 1], 混全帯么九: [2, 1], 七対子: [2, 0], 対々和: [2, 2], 三暗刻: [2, 2], 混一色: [3, 2], 清一色: [6, 5] };
+      const plans = [];
+      if (!inRiichi) for (const y of A.yaku) {
+        const hv = HAN[y.name];
+        if (!hv) continue;
+        if (y.name === '役牌' && meldYaku > 0) continue;
+        const pc = closed && y.name !== '対々和';
+        let yh = hv[pc ? 0 : 1];
+        if (y.name === '役牌' && y.shape && y.shape.sets && y.shape.sets[0]) { const yk = y.shape.sets[0][0]; yh = Math.max(1, (yk >= 31 ? 1 : 0) + (yk === v.seatWinds[me] ? 1 : 0) + (yk === v.roundWindKind ? 1 : 0)); }
+        if (!yh) continue;
+        const ds = Math.max(0, y.s - bs);
+        let p = Number.isFinite(y.p) ? y.p : 0, pts, kind = 'est', pw;
+        const d = after(y.cut);
+        const drop = y.shape && y.shape.type === 'drop' ? y.shape.kinds : null;
+        if (W && y.s <= 0) {
+          // テンパイのまま：切る牌が同じなら、いまの待ちにもう含まれている（上の「まっすぐ」の点数に出ている）
+          if (!A.must || y.cut == null || y.cut === base.kind) continue;
+          const e = A.ev.find(x => x.kind === y.cut);
+          if (!e || !e.win) continue;
+          const live = e.win.ws.filter(x => x.left > 0), tot = live.reduce((t, x) => t + x.left, 0);
+          pts = tot ? Math.round(live.reduce((t, x) => t + x.left * winPts(x, e.win.furiten), 0) / tot / 100) * 100 : 0;
+          p = 1; kind = 'tenpai';
+          pw = winRate(tot, A.r, e.win.furiten);
+        } else {
+          const fu = y.name === '七対子' ? 25 : y.name === '平和' ? 30 : y.name === '三暗刻' ? (closed ? 50 : 40) : y.name === '対々和' ? 40 : (pc ? 40 : 30);
+          const han = yh + (pc ? 1 : 0) + doraIn(d, drop) + redLeft(d, drop) + meldDora + (y.name === '役牌' ? 0 : meldYaku);
+          pts = pay(han, fu);
+          pw = pWin(y.s, y.u || 4, p, ['三暗刻', '対々和', '七対子'].includes(y.name) ? 4 : 6);
+        }
+        const gain = pts - baseRound;
+        if (basePts > 0 && gain <= 0) continue;
+        if (ds > 2 || (ds > 0 && p < 0.02) || pw <= 0) continue;
+        const breaks = A.must && y.cut != null && y.cut !== base.kind && breaksRun(c, y.cut);
+        const furiten = (y.miss || []).filter(k => v.discardKinds.includes(k));
+        plans.push({ name: y.name, label: y.label, han: yh, ds, p, pw, pts, gain, cut: A.must ? y.cut : null, breaks, furiten, shape: y.shape, d, kind, ev: pw * pts, s: y.s });
+      }
+      const bestEv = plans.length ? Math.max(...plans.map(x => x.ev)) : 0;
+      for (const x of plans) {
+        const cutT = x.cut != null ? `⟦${x.cut}⟧` : '';
+        const g = `＋${num(x.gain)}点`;
+        if (basePts <= 0) {
+          x.mk = x.ev === bestEv ? '◎' : '△';
+          x.why = x.mk === '◎' ? `いまは役がないので、まず${x.name}をつけるのがいちばん見込みがあります。` : `${x.name}も役になりますが、届く見込みが${pct(x.p)}と低めです。`;
+        } else if (x.ds === 0 && x.pw >= pwBase * 0.8) {
+          x.mk = '○';
+          x.why = x.kind === 'tenpai' ? `まっすぐと同じテンパイで、${cutT}を切れば${x.name}がつきます（${g}）。` : x.cut != null && x.cut !== base.kind ? `まっすぐと同じ速さで、${cutT}を切れば${x.name}がつきます（${g}）。` : `まっすぐ進めながら、${x.name}も自然につきます（${g}）。`;
+        } else if (x.ev >= evB * 1.1) {
+          x.mk = '◎';
+          x.why = x.ds === 0 ? `同じ向聴ですが、受け入れが減って見込みは${pct(pBase)}→${pct(x.p)}。それでも${g}なので、狙う価値があります。` : W ? `テンパイを崩して${x.ds}手戻っても${g}。残りツモ${A.r}回あるので、狙う価値があります。` : `${x.ds}手戻っても${g}。残りツモ${A.r}回あるので、狙う価値があります。`;
+        } else {
+          x.mk = '△';
+          if (W && x.s > 0) x.why = `いまのテンパイを崩して${x.ds}手戻るほどの点数の差（${g}）はありません。このテンパイで和了る方が得です。`;
+          else if (x.ds === 0) x.why = `同じ向聴ですが、受け入れが減って見込みが${pct(pBase)}→${pct(x.p)}に下がるので、まっすぐ進める方が得です。`;
+          else if (x.p < pBase * 0.5) x.why = `点数は増えますが、届く見込みが${pct(pBase)}→${pct(x.p)}に下がるので、まっすぐ進める方が得です。`;
+          else x.why = `${x.ds}手戻って${g}だけなので、${closed ? 'すぐ立直して、裏ドラやツモに期待する' : 'まっすぐ和了りに向かう'}方がよいでしょう。`;
+        }
+      }
+      const rank = { '◎': 0, '○': 1, '△': 2 };
+      plans.sort((a, b) => rank[a.mk] - rank[b.mk] || (a.mk === '○' ? b.gain - a.gain : b.ev - a.ev));
+      // ◎と○はすべて（4つまで）、△は点数の伸びが見込める上位2つまで
+      const good = plans.filter(x => x.mk !== '△'), weak = plans.filter(x => x.mk === '△');
+      const list = good.slice(0, 4).concat(weak.slice(0, Math.max(0, Math.min(2, 4 - good.length))));
+      // おすすめの一言
+      const top = list[0];
+      let rec;
+      if (inRiichi) rec = '立直中です。手は変えられないので、待ちと点数だけを見ます。';
+      else if (basePts <= 0) rec = top ? `役がまだありません。${top.name}をつけるのがいちばん見込みがあります。` : '役がまだありません。役をつけられる形を探しましょう。';
+      else if (top && top.mk === '◎') rec = `${top.name}を狙う（${top.ds ? top.ds + '手戻り' : '同じ向聴'}・＋${num(top.gain)}点）`;
+      else if (top && top.mk === '○' && top.cut != null && top.cut !== base.kind) rec = `まっすぐ進める。⟦${top.cut}⟧を切れば${top.name}もつきます`;
+      else if (top && top.mk === '○') rec = `まっすぐ進める（${top.name}も自然につきます）`;
+      else rec = base.s <= 0 ? (closed ? 'このテンパイを生かす（立直して、裏ドラやツモに期待）' : 'このテンパイを生かす') : `まっすぐ進める${list.length ? '（役作りは、伸びが小さいか遠い）' : ''}`;
+      // たたんだときの一行
+      const bTxt = base.s <= 0 ? 'テンパイ' : base.s + '向聴';
+      const bPts = W ? (!baseMax ? '・役なし' : baseMin === baseMax ? '・約' + num(baseMax) + '点' : '・約' + num(baseMin) + '〜' + num(baseMax) + '点') : basePts ? '・約' + num(baseRound) + '点' : '・役なし';
+      let sum = inRiichi ? `立直中：待ち ${waits.map(KN).join('・')}` : `まっすぐ：${bTxt}${bPts}`;
+      if (top && top.mk !== '△') sum += ` ／ ${top.mk}${top.name}（${top.ds ? top.ds + '手戻り' : top.kind === 'tenpai' ? '同じテンパイ' : '同じ速さ'}・＋${num(top.gain)}点）`;
+      A.plans = { base, bs, closed, inRiichi, W, basePts: baseRound, baseMin, baseMax, waits, left, pBase, pTsumo, ura, dora0, list, rec, sum, hidden: plans.length - list.length };
+      return A.plans;
+    }
+    planRecHTML(A, P) {
+      return `<div class="blk plrec"><p class="adv key">おすすめ：<b>${tkx(P.rec)}</b></p></div>`;
+    }
+    planBaseHTML(A, P) {
+      const b = P.base, me = A.seat;
+      const title = P.inRiichi ? '立直中' : P.closed ? 'まっすぐ進めると（立直）' : 'まっすぐ進めると';
+      const rows = [];
+      if (!P.W) rows.push(`${b.s}向聴・受け入れ${b.n}枚・残りツモ${A.r}回`, `テンパイまで届く見込み <b>${pct(P.pBase)}</b>`);
+      else rows.push(`テンパイ・残りツモ${A.r}回`);
+      if (P.W) {
+        const range = !P.baseMax ? '和了れない形（役がないか、残りがない）' : P.baseMin === P.baseMax ? `約<b>${num(P.baseMax)}</b>点` : `約<b>${num(P.baseMin)}〜${num(P.baseMax)}</b>点`;
+        const wt = P.waits.map(k => `<span class="it">${tile(k * 4 + 1)}</span>`).join('');
+        rows.push(P.inRiichi || !P.closed ? `待ち：${wt}・残り${P.left}枚` : `いま立直すると：${wt}待ち・残り${P.left}枚`);
+        rows.push(`ロン ${range}${P.W.furiten ? '（フリテンなのでロンはできません）' : ''}`);
+        if (P.left) rows.push(`自分のツモだけで和了れる見込み 約<b>${pct(P.pTsumo)}</b>（ロンも入れれば、もう少し上がります）`);
+      } else if (P.basePts) {
+        rows.push(`${P.closed ? '立直' : '確定している役'}${P.dora0 ? '＋ドラ' + P.dora0 : 'だけ'}なら 約<b>${num(P.basePts)}</b>点`);
+      } else rows.push('いまは役がありません（鳴いた手は、役がないと和了れません）');
+      if (P.closed || P.inRiichi) rows.push(`裏ドラが1枚以上乗る見込み 約${pct(P.ura)}`);
+      return `<div class="blk plb"><h3>${title}</h3>${rows.map(x => `<p>${x}</p>`).join('')}</div>`;
+    }
+    planCandsHTML(A, P) {
+      if (P.inRiichi) return '';
+      const it = (k, miss) => `<span class="it${miss ? ' ms' : ''}">${tile(k * 4 + 1)}</span>`;
+      const shapeHTML = (sh, d) => {
+        if (!sh) return '';
+        if (sh.type === 'sets') {
+          const av = d.slice();
+          const parts = sh.sets.map(set => `<span class="shs">${set.map(k => { if (av[k] > 0) { av[k]--; return it(k); } return it(k, true); }).join('')}</span>`);
+          return `<p class="pls"><span class="plk">目指す形</span>${parts.join('')}</p>`;
+        }
+        if (sh.type === 'drop') return sh.kinds.length ? `<p class="pls"><span class="plk">切っていく牌</span><span class="shs">${sh.kinds.slice(0, 8).map(k => it(k)).join('')}</span>${sh.kinds.length > 8 ? `ほか${sh.kinds.length - 8}枚` : ''}</p>` : '';
+        if (sh.type === 'pairs') return `<p class="pls"><span class="plk">対子</span>${sh.pairs.map(k => `<span class="shs">${it(k)}${it(k)}</span>`).join('')}${sh.need.length ? `<span class="plk">あと</span>${sh.need.map(k => `<span class="shs">${it(k)}${it(k, true)}</span>`).join('')}` : ''}</p>`;
+        if (sh.type === 'fix') {
+          const a = sh.blocks.length ? `<span class="plk">両面にしたい形</span>${sh.blocks.map(bl => `<span class="shs">${bl.map(k => it(k)).join('')}</span>`).join('')}` : '';
+          const h = sh.badHead.length ? `<span class="plk">雀頭にできない</span>${sh.badHead.map(k => `<span class="shs">${it(k)}${it(k)}</span>`).join('')}` : '';
+          return a || h ? `<p class="pls">${a}${h}</p>` : '<p class="pls">このまま両面待ちになれば平和です</p>';
+        }
+        return '';
+      };
+      const cards = P.list.map(x => {
+        const ds = x.ds ? `${x.ds}手戻り` : x.kind === 'tenpai' ? '同じくテンパイ' : 'まっすぐと同じ速さ';
+        const val = x.kind === 'tenpai' ? `テンパイ・約<b>${num(x.pts)}</b>点（＋${num(x.gain)}）` : `約<b>${num(x.pts)}</b>点（${P.basePts > 0 ? '＋' + num(x.gain) : 'いまは役なし'}）・届く見込み <b>${pct(x.p)}</b>`;
+        const cut = x.cut != null && (x.cut !== P.base.kind || x.breaks) ? `<p class="plcut">狙うなら${it(x.cut)}を切る${x.breaks ? '（順子を崩す）' : ''}</p>` : '';
+        const fr = x.furiten.length ? `<p class="plfr">${x.furiten.map(k => it(k)).join('')}はもう自分で切っているので、その牌で待つとフリテンです</p>` : '';
+        const cls = x.mk === '◎' ? 'pgo' : x.mk === '○' ? 'pok' : 'pno';
+        return `<div class="plc ${cls}"><div class="plh"><b class="mk">${x.mk}</b><b class="pn">${x.name}${x.label ? `<small>${x.label}</small>` : ''}<i>${x.han}翻</i></b><span class="pds">${ds}</span></div><p class="plv">${val}</p>${shapeHTML(x.shape, x.d)}${cut}${fr}<p class="plw">→ ${tkx(x.why)}</p></div>`;
+      }).join('');
+      const empty = '<p class="note">いまの形から、点数が上がる役作りは見当たりません。まっすぐ進めましょう。</p>';
+      const note = `<p class="note">◎狙う価値あり　○まっすぐ進めながらつく　△まっすぐの方が得。点数はロンの目安（符はおおよそ。一発・裏ドラは数えていません）、見込みは残りツモ${A.r}回のうちに、その役の形でテンパイまで届く目安です（自分のツモだけで計算）。薄い牌は、まだ足りない牌です。${P.hidden > 0 ? `ほかに${P.hidden}つの候補は省いています。` : ''}</p>`;
+      return `<div class="blk plcs"><h3>役作りの候補</h3>${cards || empty}${note}</div>`;
     }
     // 役ごとに「狙うなら何を切るか」「ふだんより何向聴遠くなるか」「受け入れの変わり方」「その役の翻」
     aimRows(A) {
@@ -5115,44 +5350,6 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       A.aims = rows.slice(0, 6);
       return A.aims;
     }
-    aimsBlock(A, rows) {
-      if (!rows.length) return '<div class="blk"><h3>役ごとの狙い</h3><p class="note">いまの形から狙える役が見つかりません。</p></div>';
-      const base = A.must ? A.best : A.cur, bs = Math.max(0, base.s);
-      const sT = s => (s <= 0 ? 'テンパイ' : s + '向聴');
-      const list = rows.map(x => {
-        const fromTo = x.ds <= 0 ? `${sT(bs)}のまま` : `${sT(bs)}→${sT(x.s)}（${x.ds}つ遠い）`;
-        const cut = A.must && x.cut != null ? `<span class="acut">${tile(x.cut * 4 + 1)}<small>${x.sameRec ? 'おすすめと同じ' : 'を切る'}</small></span>` : '';
-        const flags = (x.breaks ? '<b class="af">順子を崩す</b>' : '') + (x.furiten.length ? `<b class="af">${x.furiten.map(k => MJ.kindName(k)).join('・')}はフリテン</b>` : '');
-        return `<div class="aim${cut ? '' : ' nocut'}">${cut}<div class="am"><b class="an">${x.name}${x.label ? `<small>${x.label}</small>` : ''}<i>${x.han}翻</i></b><span class="ad">${fromTo}${x.ds <= 0 ? `・受け入れ${base.n}→${x.u}枚` : ''}</span>${flags ? `<span class="afs">${flags}</span>` : ''}</div><b class="ap">${pct(x.p)}</b></div>`;
-      }).join('');
-      return `<div class="blk" data-anc="aims"><h3>役ごとの狙い</h3>${list}<p class="note">${A.must ? '左の牌は、その役を狙うときに切る牌です。' : ''}「受け入れ」は、ふだんの手の受け入れ枚数 → その役に近づく牌の枚数です。翻はその役だけの翻（ドラやほかの役は別）、％はその役の形でテンパイまで届く見込みの目安です。</p></div>`;
-    }
-    // 攻めの一言：対子の多さ・順子の重なり・フリテンの注意・嵌張が埋まれば平和
-    attackNotes(A, rows) {
-      const v = A.v, c = A.c, out = [];
-      let pairs = 0;
-      for (let x = 0; x < 34; x++) if (c[x] >= 2) pairs++;
-      const cnt = new Array(34).fill(0);
-      v.rivers.forEach(r => r.forEach(e => { if (!e.called) cnt[e.tile >> 2]++; }));
-      const dbl = cnt.filter(n => n >= 2).length;
-      if (pairs >= 4) out.push(`対子が${pairs}つあります。七対子や対々和も見えます。`);
-      else if (dbl >= 5 && v.rivers[v.seat].length <= 9) out.push('河に同じ牌が重ねて切られていて、対子場の気配があります。対子を大事にする手もあります。');
-      else out.push('対子場の様子はありません。');
-      const SU = ['萬子', '筒子', '索子'];
-      overlap: for (let su = 0; su < 3; su++) for (let n = 0; n <= 6; n++) {
-        const b = su * 9 + n;
-        if (c[b] && c[b + 1] && c[b + 2] && Math.min(c[b], 2) + Math.min(c[b + 1], 2) + Math.min(c[b + 2], 2) >= 4) { out.push(`${SU[su]}が順子で被っているところがあります（一盃口の種です）。`); break overlap; }
-      }
-      for (const x of rows) if (x.furiten.length) out.push(`${x.name}を狙うなら、${x.furiten.map(k => MJ.kindName(k)).join('・')}はもう自分で切っているので、その牌で待つ形になるとフリテンです（ロンはできず、ツモなら和了れます）。`);
-      const pin = rows.find(x => x.name === '平和');
-      if (pin && pin.ds <= 0) {
-        let kan = null;
-        for (let su = 0; su < 3 && !kan; su++) for (let n = 0; n <= 6; n++) { const b = su * 9 + n; if (c[b] && !c[b + 1] && c[b + 2]) { kan = b; break; } }
-        if (kan != null) out.push(`嵌張（${MJ.kindName(kan)}・${MJ.kindName(kan + 2)}）が埋まれば、平和も十分狙えます。`);
-      }
-      return out;
-    }
-
     // ---- 3. 守りの思考（危ない人から順に、人ごとの読みと対策。その人の河を大きく出し、解説で取り上げた牌に色と名前を付ける） ----
     // 河の色づけ：'席:河の何番目か' → { cls: 'fa'（危ないしるし）か 'fg'（安全のよりどころ）, lab: 牌の下に出す短い名前 }
     riverMarks(A) {
@@ -5219,7 +5416,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       else ts = '手の中から切って、手を進めています。';
       items.push(['ツモ切り', ts]);
       // ② 捨て牌の様子
-      items.push(['捨て牌', rr.riverLines.length ? rr.riverLines.join('<br>') : '目立った特徴はまだありません。']);
+      items.push(['捨て牌', rr.riverLines.length ? rr.riverLines.map(tkx).join('<br>') : '目立った特徴はまだありません。']);
       // ③ 鳴きの様子
       const ms = v.melds[o];
       items.push(['鳴き', ms.length ? [ms.map(meldName).join('・') + '。'].concat(rr.callLines).join('<br>') : '鳴いていません（門前）。']);
