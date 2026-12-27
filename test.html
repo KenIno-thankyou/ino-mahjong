@@ -799,7 +799,7 @@ p.tobi{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,120,
 /* ===== お金が動く場面 ===== */
 #mfx{position:fixed;inset:0;z-index:70;pointer-events:none;overflow:hidden}
 #mfx:empty{display:none}
-.fxb{position:absolute;height:auto;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));will-change:transform,opacity}
+.fxb{position:absolute;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35));will-change:transform,opacity}
 .fxc{position:absolute;padding:6px 14px;border-radius:999px;background:rgba(10,30,20,.92);border:2px solid #e8c26a;color:#fff;font-size:17px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .fxc.plus{border-color:#5fe08f;color:#b8ffd2}
 .fxc.minus{border-color:#ff8a76;color:#ffd2c9}
@@ -5341,20 +5341,34 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   };
   const add = node => { const l = layer(); if (l) l.appendChild(node); return node; };
   const play = (node, frames, opt) => { if (!node.animate) return null; const a = node.animate(frames, Object.assign({ fill: 'both', easing: 'ease-out' }, opt)); anims.push(a); return a; };
-  // お札が飛ぶ
-  const fly = (name, from, to, delay, dur, w) => {
+  // お金の絵の大きさ：対局の終わりの絵（高さ190px・画面の高さの34%まで）より少しだけ小さく
+  const ASPECT = { fx_fly: 1.3, fx_stack: 2.88, fx_tall: 1.24 };
+  const billSize = name => {
+    const a = ASPECT[name] || 1.3;
+    let h = Math.min(innerHeight * 0.26, 150), w = h * a;
+    const maxW = Math.min(innerWidth * 0.6, 250);
+    if (w > maxW) { w = maxW; h = w / a; }
+    return [Math.round(w), Math.round(h)];
+  };
+  const inside = (p, w, h) => [Math.max(w / 2 + 4, Math.min(innerWidth - w / 2 - 4, p[0])), Math.max(h / 2 + 4, Math.min(innerHeight - h / 2 - 4, p[1]))];
+  // お札が飛ぶ：その場でふわっと現れて少し止まり（何の絵か見えるように）、相手のほうへゆっくり飛ぶ
+  const FLY = 1600, GAP = 380, ARR = 1380;
+  const fly = (name, from, to, delay) => {
     if (calm()) return;
     at(delay, () => {
+      const [w, h] = billSize(name), f = inside(from, w, h), e = inside(to, w, h);
       const img = add(document.createElement('img'));
-      img.src = MJ.img(name); img.alt = ''; img.className = 'fxb'; img.style.width = w + 'px';
-      img.style.left = (from[0] - w / 2) + 'px'; img.style.top = (from[1] - w / 2) + 'px';
-      const dx = to[0] - from[0], dy = to[1] - from[1];
+      img.src = MJ.img(name); img.alt = ''; img.className = 'fxb';
+      img.style.width = w + 'px'; img.style.height = h + 'px';
+      img.style.left = (f[0] - w / 2) + 'px'; img.style.top = (f[1] - h / 2) + 'px';
+      const dx = e[0] - f[0], dy = e[1] - f[1];
       const a = play(img, [
-        { transform: 'translate(0,0) scale(.5) rotate(-8deg)', opacity: 0 },
-        { transform: `translate(${dx * 0.12}px,${dy * 0.12 - 18}px) scale(1) rotate(4deg)`, opacity: 1, offset: 0.18 },
-        { transform: `translate(${dx}px,${dy}px) scale(.85) rotate(-4deg)`, opacity: 1, offset: 0.88 },
-        { transform: `translate(${dx}px,${dy}px) scale(.4)`, opacity: 0 },
-      ], { duration: dur, easing: 'ease-in-out' });
+        { transform: 'translate(0,0) scale(.4) rotate(-6deg)', opacity: 0 },
+        { transform: 'translate(0,-12px) scale(1.06) rotate(3deg)', opacity: 1, offset: 0.12 },
+        { transform: `translate(${dx * 0.06}px,${dy * 0.06 - 16}px) scale(1) rotate(-2deg)`, opacity: 1, offset: 0.36 },
+        { transform: `translate(${dx}px,${dy}px) scale(.92) rotate(2deg)`, opacity: 1, offset: 0.86 },
+        { transform: `translate(${dx}px,${dy}px) scale(.55)`, opacity: 0 },
+      ], { duration: FLY, easing: 'ease-in-out' });
       if (a) a.onfinish = () => img.remove(); else img.remove();
     });
   };
@@ -5406,7 +5420,12 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       raf = requestAnimationFrame(step);
     });
   };
-  const bills = v => { const a = Math.abs(v); return a >= 60000 ? 4 : a >= 20000 ? 3 : a >= 5000 ? 2 : 1; };
+  const bills = v => { const a = Math.abs(v); return a >= 50000 ? 3 : a >= 10000 ? 2 : 1; };
+  const flow = (ui, name, froms, tos, n, t0, c0, c1) => {
+    for (let i = 0; i < n; i++) fly(name, pos(froms[i % froms.length]), pos(tos[i % tos.length]), t0 + i * GAP);
+    count(ui, c0, c1, t0 + ARR - 200, 500 + (n - 1) * GAP);
+    return t0 + (n - 1) * GAP + FLY;
+  };
   const stop = () => {
     timers.forEach(clearTimeout); timers = [];
     anims.forEach(a => { try { a.cancel(); } catch (e) { /* 止まっていてもよい */ } }); anims = [];
@@ -5417,19 +5436,16 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   const begin = ui => { stop(); uiRef = ui; };
   const finish = t => at(t, () => { if (uiRef) { uiRef.cashShown = null; if (uiRef.paintCash) uiRef.paintCash(); } timers = []; });
 
-  // 足りないとき：払えない人 → 雀荘で貸してくれる人 → 借りたお札が入って、払う相手へ飛んでいく
+  // 足りないとき：払えない人 → 雀荘のトイチ（電卓の男）→ 借りたお札が入って、払う相手へ飛んでいく
   const shortScene = (ui, p, t, before, due, tos) => {
     const me = pos(0);
-    cap(`支払い ${yenS(due)}`, 'minus', me, t, 1100);
-    pop('fx_empty', pos('center'), t + 250, 1150, '手持ちが足りない！', 'shake');
-    pop('cl_calc', pos('lender'), t + 1250, 1500, '雀荘のトイチ「すぐお貸ししますよ。10日で1割ですけどね」', 'right');
-    fly('fx_stack', pos('lender'), me, t + 1650, 650, 60);
-    count(ui, before, before + p.borrow, t + 1800, 450);
-    cap(`店のトイチで ${num(p.borrow)}円 借りた`, 'warn', [me[0], me[1] - 46], t + 1800, 1500);
-    const n = bills(due);
-    for (let i = 0; i < n; i++) fly('fx_fly', me, pos(tos[i % tos.length]), t + 2350 + i * 90, 750, 62);
-    count(ui, before + p.borrow, p.after, t + 2450, 500);
-    return t + 3150;
+    cap(`支払い ${yenS(due)}`, 'minus', me, t, 1500);
+    pop('fx_empty', pos('center'), t + 200, 1400, '手持ちが足りない！', 'shake');
+    pop('cl_calc', pos('lender'), t + 1300, 1900, '雀荘のトイチ「すぐお貸ししますよ。10日で1割ですけどね」', 'right');
+    fly('fx_stack', pos('lender'), me, t + 1600);
+    count(ui, before, before + p.borrow, t + 2800, 400);
+    cap(`店のトイチで ${num(p.borrow)}円 借りた`, 'warn', [me[0], me[1] - 52], t + 2700, 2000);
+    return flow(ui, 'fx_fly', [0], tos, bills(due), t + 2900, before + p.borrow, p.after);
   };
 
   // 1局の精算（点数のお金・ご祝儀・足りなければ店のトイチ）
@@ -5441,59 +5457,53 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       // 受け取りが先にあれば見せてから、払う分は「足りない」場面でまとめて
       const due = Math.min(0, p.ptsYen) + Math.min(0, p.chipYen);
       const inc = Math.max(0, p.ptsYen) + Math.max(0, p.chipYen);
-      if (inc) { (p.from || [2]).forEach((s, i) => fly('fx_stack', pos(s), me, i * 90, 650, 56)); count(ui, c, c + inc, 150, 450); c += inc; t = 650; }
-      finish(shortScene(ui, p, t, c, due, p.to && p.to.length ? p.to : [2]));
+      if (inc) {
+        const src = p.ptsYen > 0 ? p.from : p.chipFrom;
+        cap(`受け取り ${yenS(inc)}`, 'plus', me, 0, 1600);
+        t = flow(ui, 'fx_tall', src && src.length ? src : [2], [0], bills(inc), 0, c, c + inc) - 300;
+        c += inc;
+      }
+      const tos = p.to && p.to.length ? p.to : [p.winner != null && p.winner !== 0 ? p.winner : 2];
+      finish(shortScene(ui, p, t, c, due, tos));
       return;
     }
     if (p.ptsYen) {
-      const n = bills(p.ptsYen);
-      if (p.ptsYen > 0) for (let i = 0; i < n; i++) fly('fx_stack', pos(p.from[i % p.from.length]), me, i * 90, 700, 58);
-      else for (let i = 0; i < n; i++) fly('fx_fly', me, pos(p.to[i % p.to.length]), i * 90, 750, 64);
-      cap(`${p.kind === 'ryuukyoku' ? '流局の精算' : '点数の精算'} ${yenS(p.ptsYen)}`, p.ptsYen > 0 ? 'plus' : 'minus', me, 0, 1200);
-      count(ui, c, c + p.ptsYen, 200, 600);
+      cap(`${p.kind === 'ryuukyoku' ? '流局の精算' : '点数の精算'} ${yenS(p.ptsYen)}`, p.ptsYen > 0 ? 'plus' : 'minus', me, 0, 2000);
+      t = p.ptsYen > 0 ? flow(ui, 'fx_tall', p.from, [0], bills(p.ptsYen), 0, c, c + p.ptsYen) : flow(ui, 'fx_fly', [0], p.to, bills(p.ptsYen), 0, c, c + p.ptsYen);
       c += p.ptsYen;
-      t = 800;
+      t -= 300;
     }
     if (p.chipYen) {
       // ご祝儀：払うときは手元から奥（和了った人）へ飛んでいく
-      if (p.chipYen < 0) { fly('fx_fly', me, pos(p.winner), t, 700, 52); fly('fx_fly', me, pos(p.winner), t + 120, 700, 44); }
-      else (p.chipFrom || [2]).forEach((s, i) => fly('fx_stack', pos(s), me, t + i * 80, 650, 48));
-      cap(`ご祝儀 ${p.chipN > 0 ? '＋' : '−'}${Math.abs(p.chipN)}枚 ${yenS(p.chipYen)}`, p.chipYen > 0 ? 'plus' : 'minus', [me[0], me[1] - 46], t, 1100);
-      count(ui, c, c + p.chipYen, t + 150, 500);
-      t += 750;
+      cap(`ご祝儀 ${p.chipN > 0 ? '＋' : '−'}${Math.abs(p.chipN)}枚 ${yenS(p.chipYen)}`, p.chipYen > 0 ? 'plus' : 'minus', [me[0], me[1] - 52], t, 2000);
+      const src = p.chipFrom && p.chipFrom.length ? p.chipFrom : [2];
+      t = p.chipYen < 0 ? flow(ui, 'fx_fly', [0], [p.winner], 1, t, c, c + p.chipYen) : flow(ui, 'fx_tall', src, [0], Math.min(2, src.length), t, c, c + p.chipYen);
     }
-    finish(t + 500);
+    finish(t + 300);
   };
 
   // 卓に着いたとき：場代
   const fee = (p, ui) => {
     begin(ui);
-    const me = pos(0);
-    fly('fx_fly', me, pos('house'), 150, 800, 54);
-    cap(`場代 ${yenS(-p.fee)}`, 'minus', me, 0, 1300);
-    count(ui, p.before, p.after, 250, 500);
-    finish(1400);
+    cap(`場代 ${yenS(-p.fee)}`, 'minus', pos(0), 0, 1800);
+    finish(flow(ui, 'fx_fly', [0], ['house'], 1, 100, p.before, p.after) + 100);
   };
 
   // 対局の終わり：ウマ・オカの精算と、この卓の収支の絵
   const end = (p, ui) => {
     begin(ui);
     const me = pos(0);
-    let t = 0, c = p.before;
-    if (p.borrow) t = shortScene(ui, p, 0, c, Math.min(0, p.endYen), [2, 1, 3]);
+    let t = 0;
+    if (p.borrow) t = shortScene(ui, p, 0, p.before, Math.min(0, p.endYen), [2, 1, 3]);
     else if (p.endYen) {
-      const n = bills(p.endYen);
-      if (p.endYen > 0) for (let i = 0; i < n; i++) fly('fx_stack', pos([2, 1, 3][i % 3]), me, i * 100, 700, 58);
-      else for (let i = 0; i < n; i++) fly('fx_fly', me, pos([2, 1, 3][i % 3]), i * 100, 750, 62);
-      cap(`ウマ・オカの精算 ${yenS(p.endYen)}`, p.endYen > 0 ? 'plus' : 'minus', me, 0, 1300);
-      count(ui, c, p.after, 200, 600);
-      t = 900;
+      cap(`ウマ・オカの精算 ${yenS(p.endYen)}`, p.endYen > 0 ? 'plus' : 'minus', me, 0, 2000);
+      t = p.endYen > 0 ? flow(ui, 'fx_tall', [2, 1, 3], [0], bills(p.endYen), 0, p.before, p.after) : flow(ui, 'fx_fly', [0], [2, 1, 3], bills(p.endYen), 0, p.before, p.after);
     }
     const tot = p.total;
     const pic = tot >= 300000 ? 'fx_bag' : tot >= 100000 ? 'fx_pile' : tot > 0 ? 'fx_tall' : tot <= -100000 ? 'fx_beg' : tot < 0 ? 'fx_worry' : 'fx_stack';
     const say = tot >= 100000 ? `大勝ち！ この卓で ${yenS(tot)}` : tot > 0 ? `この卓で ${yenS(tot)}` : tot <= -100000 ? `この卓で ${yenS(tot)}…` : tot < 0 ? `この卓で ${yenS(tot)}` : 'この卓は、とんとん';
-    pop(pic, pos('center'), t, 2100, say);
-    finish(t + 2100);
+    pop(pic, pos('center'), t, 2400, say);
+    finish(t + 2400);
   };
 
   MJ.FX = { kyoku, fee, end, stop };
