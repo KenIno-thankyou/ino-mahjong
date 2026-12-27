@@ -697,6 +697,12 @@ p.tobi{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,120,
 .sof.t-low{border-left-color:#5fe08f}
 .sof.t-tricky{border-left-color:#b48cff;background:rgba(180,140,255,.08)}
 .sof.t-free{border-left-color:#e8c26a}
+.sof.t-rough{border-left-color:#ff8a3d;background:rgba(255,138,61,.09)}
+.sof.t-calm{border-left-color:#5cc8e0;background:rgba(92,200,224,.08)}
+.sof.t-comeback{border-left-color:#ff4d6d;background:rgba(255,77,109,.12)}
+.sof.t-party,.sof.t-partyin{border-left-color:#ffd447;background:linear-gradient(135deg,rgba(255,212,71,.18),rgba(255,120,180,.12))}
+.sof .spty{margin:4px 0 6px;font-size:20px;font-weight:900;color:#ffe07a;text-align:center;letter-spacing:.05em}
+.sof.t-party .soq img{border-radius:10px;background:transparent;object-fit:contain}
 .soh{display:flex;justify-content:space-between;align-items:center}
 .sot{font-size:15px;color:#ffe28a}
 .sost{color:#ffcf5a;letter-spacing:1px}
@@ -4365,6 +4371,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     S.paidInterest = (S.paidInterest || 0) + toInt;
     if (d.lender === 'kikuchi' && S.npc && S.npc.kan) S.npc.kan.cash += toInt + toPrin;
     if (d.principal <= 0 && d.interest < 1) S.debts = S.debts.filter(x => x !== d);
+    track(S);
     return { paid, toInt, toPrin, fee, locked };
   };
   // 1日すすめる：利息をつけ、返済日なら払う（払えなければ延滞）
@@ -4382,6 +4389,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
             note(S, `${d.name}に利息${yen(r.toInt)}を払いました。元金${yen(d.principal)}はそのまま（ジャンプ）。`);
           } else {
             d.late = (d.late || 0) + 1;
+            painAdd(S, 'late');
             note(S, `${d.name}の利息${yen(add)}が払えず、借金に上乗せされました（いまの残り${yen(d.principal + d.interest)}）。取り立ての電話が鳴りやみません。`, 'st_toritate');
           }
         }
@@ -4405,6 +4413,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
           const fee = Math.round(d.principal * 0.2 / 12);
           d.interest += fee;
           d.late = (d.late || 0) + 1;
+          painAdd(S, 'late');
           S.credit = Math.max(0, S.credit - 15);
           note(S, `${d.name}の返済日に払えませんでした。遅延損害金${yen(fee)}が加わり、信用が下がりました（信用 ${creditRank(S.credit)}）。`, 'st_toritate');
         }
@@ -4422,6 +4431,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       rumor(S, '太宰の借金が、保証人のところへ回ったらしい。');
     }
     if (S.npc) npcDay(S);
+    track(S);
   };
   const advance = (S, n) => {
     const before = debtTotal(S);
@@ -4449,6 +4459,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     const d = { id: S.seq++, lender: key, name: L.name, kind: L.kind, principal: amount, interest: 0, rate: L.rate || 0, rate10: L.rate10 || 0, day0: S.day, due: S.day + (L.kind === 'yami' ? 10 : 30), lockUntil: L.lockDays ? S.day + L.lockDays : 0, borrowed: amount, late: 0 };
     S.debts.push(d);
     S.cash += amount - cut;
+    if (key === 'kaien' && S.intro && !S.intro.used) { helped(S, 'kaien'); S.intro.used = true; }
+    track(S);
     note(S, `${L.name}から${yen(amount)}を借りました${cut ? `（手数料${yen(cut)}を先に引かれ、受け取りは${yen(amount - cut)}）` : ''}。`, L.kind === 'legal' ? 'st_shakuyo' : 'st_akudaikan');
     return d;
   };
@@ -4459,6 +4471,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     if (d) { d.principal += amount; d.borrowed += amount; }
     else { d = { id: S.seq++, lender: 'tsuke', name: L.name, kind: L.kind, principal: amount, interest: 0, rate: 0, rate10: L.rate10, day0: S.day, due: S.day + 10, lockUntil: 0, borrowed: amount, late: 0 }; S.debts.push(d); }
     S.cash += amount;
+    track(S);
     note(S, `手持ちが足りず、雀荘のトイチで${yen(amount)}借りました（10日で1割）。`, 'cl_calc');
     return d;
   };
@@ -4477,12 +4490,16 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       S.debts.push(d);
       note(S, `菊池が、${others.length}件の借金${yen(total)}を肩代わりしてくれました（年${pct(L.rate)}）。菊池「勝負師は、利息に負けてはいけない」`);
       rumor(S, '菊池が、また誰かの借金を肩代わりしたらしい。');
+      helped(S, 'kikuchi');
+      track(S);
       return d;
     }
     S.debts = S.debts.filter(d => d.lender === key);
     const d = { id: S.seq++, lender: key, name: L.name, kind: L.kind, principal: total, interest: 0, rate: L.rate, rate10: 0, day0: S.day, due: S.day + 30, lockUntil: L.lockDays ? S.day + L.lockDays : 0, borrowed: total, late: 0 };
     S.debts.push(d);
     note(S, `${L.name}で、${others.length}件の借金${yen(total)}を1本にまとめました（年${pct(L.rate)}）。${L.lockDays ? `${L.lockDays}日間は元金を返せません。` : ''}`, 'st_akudaikan');
+    if (key === 'kaien' && S.intro && !S.intro.used) { helped(S, 'kaien'); S.intro.used = true; }
+    track(S);
     return d;
   };
   // その日に開いている金融と、借りられる上限（審査）
@@ -4519,26 +4536,41 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     high: { rates: [1000, 2000, 5000], uma: ['10-20', '10-30'], oka: [20], hako: [true, false], tobi: [10, 20], shugi: [2000, 5000], fee: [3000, 5000] },
     tricky: { rates: [100, 200, 500], uma: ['10-30', '10-20'], oka: [60, 20], hako: [true], tobi: [20], shugi: [2000, 5000], fee: [1000, 2000] },
   };
-  const TYPE_LABEL = { high: 'ハイリスク', low: 'ローリスク', tricky: 'トリッキー', free: 'フリー卓' };
-  const makeOffer = (S, type, host, r) => {
+  const TYPE_LABEL = { high: 'ハイリスク', low: 'ローリスク', tricky: 'トリッキー', free: 'フリー卓', rough: '荒れ卓', calm: '安心卓', comeback: '一発逆転', party: 'お祝いの大勝負♪' };
+  // 掛け金の段（1000点あたりの円）。手持ちや借金に合わせて、この中から選ぶ
+  const STAKES = [50, 100, 200, 300, 500, 1000, 2000, 3000, 5000, 10000, 20000, 30000, 50000];
+  // 4位のときの負け（ポイント×レート）がおよそ want 円になるレート
+  const stakeFor = (want, uma) => {
+    const U = MJ.UMA[uma] || MJ.UMA.none, unit = 25 + Math.abs(U[3]);
+    let best = STAKES[0];
+    for (const x of STAKES) if (x * unit <= want) best = x;
+    return best;
+  };
+  const makeOffer = (S, type, host, r, opt) => {
     const keys = Object.keys(PROF);
-    const P = type === 'free' ? PLAN[pick(['low', 'high', 'tricky'], r)] : PLAN[type];
-    let rate = pick(P.rates, r);
+    opt = opt || {};
+    const P = type === 'free' ? PLAN[pick(['low', 'high', 'tricky'], r)] : PLAN[type] || PLAN.high;
+    let rate = opt.rate || pick(P.rates, r);
     // クレオパトラは高いレートしか打たない。借金のある相手には、さらに高い卓を持ちかける
-    if (host === 'cleopatra' && debtTotal(S) >= 300000) rate *= 2;
-    if (host === 'nightingale') rate = Math.min(rate, 100);
-    const members = [host];
+    if (host === 'cleopatra' && (type === 'high' || !opt.rate) && !opt.party && debtTotal(S) >= 300000) rate *= 2;
+    if (host === 'nightingale' && !opt.rate) rate = Math.min(rate, 100);
+    const members = (opt.members || [host]).slice();
     while (members.length < 3) members.push(pick(keys.filter(k => !members.includes(k)), r));
-    const oka = host === 'nightingale' ? 0 : pick(P.oka, r);
-    const hako = host === 'nightingale' ? false : pick(P.hako, r);
-    const len = type === 'high' || r() < 0.5 ? 'tonpu' : 'tonnan';
-    const o = { id: S.seq++, type, host, members, len, rate, uma: pick(P.uma, r), oka, hako, tobi: pick(P.tobi, r), shugi: host === 'nightingale' ? 0 : pick(P.shugi, r), fee: pick(P.fee, r) };
+    const oka = opt.oka != null ? opt.oka : host === 'nightingale' ? 0 : pick(P.oka, r);
+    const hako = opt.hako != null ? opt.hako : host === 'nightingale' ? false : pick(P.hako, r);
+    const len = opt.len || (type === 'high' || r() < 0.5 ? 'tonpu' : 'tonnan');
+    const o = { id: S.seq++, type, host, members, len, rate, uma: opt.uma || pick(P.uma, r), oka, hako, tobi: opt.tobi != null ? opt.tobi : pick(P.tobi, r), shugi: opt.shugi != null ? opt.shugi : host === 'nightingale' ? 0 : pick(P.shugi, r), fee: opt.fee != null ? opt.fee : pick(P.fee, r) };
+    if (opt.line) o.line = opt.line;
+    if (opt.party) o.party = true;
     // セリフは、掲示板を見るたびに、その時の借金に合わせて決める（lineFor）。決まったセリフだけ o.line に入れる
     // 勝ったとき・負けたときのおおよその幅（1位・4位のポイント×レート。ご祝儀と場代は別）
     const U = MJ.UMA[o.uma] || MJ.UMA.none;
     o.win = Math.round((25 + U[0] + o.oka) * rate);
     o.lose = Math.round((-25 + U[3]) * rate);
-    o.minCash = o.fee + Math.round(30 * rate);
+    // 卓に着くのに要るお金。借金のある人向けの卓（安心卓・一発逆転・借金があるときの荒れ卓）は手ぶらでも入れる
+    //  （場代も負け分も、足りなければ店のトイチ）
+    const tab = type === 'calm' || type === 'comeback' || (type === 'rough' && debtTotal(S) > 0);
+    o.minCash = tab ? 0 : o.fee + Math.round(30 * rate);
     const big = Math.max(o.win, -o.lose) + o.shugi * 6;
     o.stars = big < 10000 ? 1 : big < 50000 ? 2 : big < 200000 ? 3 : 4;
     return o;
@@ -4547,6 +4579,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   const LV = d => (d >= 2000000 ? 3 : d >= 500000 ? 2 : d > 0 ? 1 : 0);
   const LINES = {
     kan: [
+      [x => x.kikuOK, '顔色が悪いな。…一局、付き合いたまえ。話はそれからだ。'],
       [x => x.kiku, '借り換えの話は、まだ生きているよ。高い利息は、早く断ち切りなさい。'],
       [x => x.owesKan, '返済は急がなくていい。まずは勝つことだ。'],
       [x => x.pyami, '違法なところから借りているそうだね。…僕に勝てたら、相談に乗ろう。'],
@@ -4575,7 +4608,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       [x => x.pd > 0 && x.pd < 200000, 'あれっぽっちの借金で悩むなんて、君は真面目だなあ。'],
     ],
     ryoma: [
-      [x => x.pyami, '高い利息に縛られちょるなら、わしの知り合いを紹介しちゃる。'],
+      [x => x.kaienOK, '金に困っちょるがか？ わしと打ったら、ええ所を紹介しちゃる。'],
+      [x => x.pyami, '高い利息か…まだまだ、自分の力で何とかなるぜよ。'],
       [x => x.shugi && x.pd > 0, 'この卓は御祝儀があるぜよ！一緒に借金を返すぜよ！'],
       [x => x.nl >= 2, '借金なんぞ、日本の夜明けの前には小さいことぜよ！…たぶん。'],
       [x => x.nl === 0, '借金を返したら、身が軽うなったのう！'],
@@ -4606,6 +4640,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   const lineFor = (S, o) => {
     if (o.line) return o.line;  // 太宰の頼みなど、決まったセリフ
     if (o.type === 'free') return 'メンツもルールも、来てみてのお楽しみ。';
+    if (o.type === 'party') return TYPE_LINES.party[0];
     const h = o.host, N = S.npc[h] || { debt: 0, cash: 0 }, pd = debtTotal(S);
     const others = o.members.filter(k => k !== h), w = others.find(k => WOMEN.includes(k));
     const x = {
@@ -4615,25 +4650,193 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       writers: others.some(k => ['soseki', 'akutagawa', 'dazai'].includes(k) && (S.npc[k] || {}).debt > 0),
       guarDone: !!(S.guar && S.guar.done), dazaiHere: others.includes('dazai'),
       xuan: ((S.npc.yokihi || {}).saved || -99) >= S.day - 10, treasury: ((S.npc.cleopatra || {}).saved || -99) >= S.day - 10,
+      kikuOK: helpOK(S, 'kikuchi'), kaienOK: helpOK(S, 'kaien'),
     };
     const r = rng(o.id * 31 + 7);
     const cand = (LINES[h] || []).filter(([f]) => f(x)).map(([, t]) => t);
-    const t = cand.length && r() < 0.8 ? cand[Math.floor(r() * Math.min(2, cand.length))] : (PROF[h].lines[o.type] || '');
+    const t = cand.length && r() < 0.8 ? cand[Math.floor(r() * Math.min(2, cand.length))] : (PROF[h].lines[o.type] || pick(TYPE_LINES[o.type] || [''], r));
     return t.replace('{W}', w ? nm(w) : '');
   };
   // 賞金レースの参加者（あなた＋9人＋常連。常連の名前は、遊ぶ人があとから変えられる）
   const regularsOf = S => (Array.isArray(S.regs) && S.regs.length ? S.regs.map((n, i) => ({ key: 'r' + i, name: n, short: n })) : REGULARS);
   const raceOffer = S => ({ id: S.seq++, type: 'race', host: 'kan', members: [], len: 'tonpu', rate: 0, uma: '10-20', oka: 20, hako: false, tobi: 0, shugi: 0, fee: RACE.fee, minCash: RACE.fee, stars: 3, name: RACE.name, prizes: RACE.prizes.slice(), games: RACE.games });
+  // ---- バランス：手持ちの額と借金の具合で、掲示板の誘いが変わる ----
+  //  rich  ：手持ちがこれ以上だと、借りたお金でも気が大きくなって、大きな勝負の誘いが来る
+  //  poor  ：手持ちがこれ未満（借金なし）だと、レートは小さくても荒れる卓（少しの負けで借金に）
+  //  bottom：どん底の線。どん底から完済するたびに、次の段（もっと深いどん底）へ進む
+  //  help  ：助け舟が出る借金の額（1回目・2回目から。2回目からは、苦しんだ後だけ）
+  //  pain  ：苦しんだ＝返済日・利息の日に払えなかった回数、または借金取りを払った回数
+  //  k     ：掛け金の決め方（手持ち・借金・どん底の線に対する、4位の負けのおよその割合）と場代
+  //          prize＝一発逆転の1位に店が出す逆転賞（どん底の線の3割）
+  //  数字は test/balance.js（計算で何百回も回す）で探した。ふつうの腕前の人が、最初は−100万円〜＋10万円あたりを行き来し、
+  //  どん底から完済するたびに、次のどん底が深くなる（100万→150万→200万→300万円）
+  const BAL = {
+    rich: 200000, poor: 100000, slight: 200000,
+    bottom: [1000000, 1500000, 2000000, 3000000],
+    help: { kikuchi: [1000000, 2000000], kaien: [2000000, 3000000], step: 1000000 },   // 3回目からは、1回ごとに step ずつ深く
+    painLate: 1, painColl: 3, party: 5, partyFrom: 100000,
+    k: { rich: [0.5, 0.9], richFee: 0.04, poor: [1.2, 2.0], roughB: [0.25, 0.45], calmB: [0.05, 0.15], calmD: 0.6, calmFee: 4, heavyB: [0.3, 0.5], comeback: 0.35, comebackMax: 0.5, comebackDeep: 0.2, prize: 0.3, prizeDeep: 0.5, party: 0.3 },
+  };
+  MJ.BAL = BAL;
+  const bottomOf = S => BAL.bottom[Math.min(((S.cyc || {}).lvl) || 0, BAL.bottom.length - 1)];
+  // いまの掲示板の空気
+  const moodOf = S => {
+    const C = S.cash, D = debtTotal(S);
+    if (C >= BAL.rich) return 'rich';
+    if (D >= bottomOf(S)) return 'bottom';
+    if (D > 0 && (S.cyc || {}).deep) return 'climb';   // どん底を味わったあと、完済するまで
+    if (D >= BAL.slight) return 'heavy';                 // 借金がかさんできた（借金取りが来はじめる）
+    if (D > 0) return 'slight';                          // 少しだけ借金
+    if (C < BAL.poor) return 'poor';
+    return 'normal';
+  };
+  // 苦しんだ記録と、助け舟（菊池の借り換え・龍馬の紹介する海援ファイナンス）
+  const painAdd = (S, k) => {
+    const p = S.pain || (S.pain = { late: 0, coll: 0 });
+    if (k === 'late') { if (p.lateDay === S.day) return; p.lateDay = S.day; }   // 同じ日に何件払えなくても1回
+    p[k] = (p[k] || 0) + 1;
+  };
+  const suffered = S => { const p = S.pain || {}; return (p.late || 0) >= BAL.painLate || (p.coll || 0) >= BAL.painColl; };
+  const helpTh = (S, who) => { const n = (S.help || {})[who] || 0, a = BAL.help[who]; return n < a.length ? a[n] : a[a.length - 1] + (n - a.length + 1) * BAL.help.step; };
+  const helpOK = (S, who) => {
+    const n = (S.help || {})[who] || 0, th = helpTh(S, who);
+    return debtTotal(S) >= th && (n === 0 || suffered(S));
+  };
+  const helped = (S, who) => { S.help = S.help || {}; S.help[who] = (S.help[who] || 0) + 1; S.pain = { late: 0, coll: 0 }; };
+  // 菊池より上の順位で終えたとき／龍馬と同じ卓で打ったとき：条件を満たしていれば助け舟（7日以内）
+  const kikuCheck = S => {
+    if (helpOK(S, 'kikuchi')) {
+      S.kiku = { until: S.day + 7 };
+      return '菊池「君の打ち筋が気に入った。高い利息で苦しんでいるなら、僕が肩代わりしよう。年5%でいい」（7日以内に「借金と返済」から申し込めます）';
+    }
+    if (debtTotal(S) > 0) return '菊池「借金か。…まだ君なら、自分で何とかできるだろう。もう少し、もがいてみたまえ」';
+    return '菊池「いい打ち筋だ。困ったことがあったら、いつでも来なさい」';
+  };
+  const ryomaCheck = S => {
+    if (helpOK(S, 'kaien')) {
+      S.intro = { ryoma: S.day + 7, used: false };
+      return '龍馬「金に困っちょるがか？ ええ所を紹介しちゃる。海援ファイナンスなら、まとめて年12%ぜよ」（7日以内に「借金と返済」から借りられます）';
+    }
+    if (debtTotal(S) > 0) return '龍馬「借金か。まだまだ、自分の力で何とかなるぜよ！」';
+    return null;
+  };
+  // 完済のお祝い：人物からのお誘いと、雀荘の募集「お祝いの大勝負♪」
+  const PARTY_LINES = {
+    cleopatra: '借金がなくなったんですって？ 今夜は大きく張りましょう。お祝いよ。',
+    yokihi: '完済おめでとう♪ お祝いに、きらきらの大勝負をしましょ。',
+    kan: '完済したそうだね。祝いの一局だ。レートは上げておいたよ。',
+    ryoma: '借金を返したがか！ めでたい、祝いの大勝負ぜよ！',
+  };
+  const celebrate = (S, peak) => {
+    const by = ['cleopatra', 'yokihi', 'kan', 'ryoma'].filter(k => S.npc && S.npc[k]).sort((a, b) => S.npc[b].cash - S.npc[a].cash)[0] || 'kan';
+    S.party = { from: S.day, until: S.day + BAL.party, by, peak: Math.round(peak) };
+    note(S, `借金を全部返しました！ さっそく${nm(by)}からお誘いです。「${PARTY_LINES[by]}」 掲示板にも「お祝いの大勝負♪」の募集が出ています。`, by);
+    rumor(S, `借金を完済した客がいるらしい。${nm(by)}が、お祝いの大勝負を開くとか…`);
+    if (S.board) makeBoard(S);
+  };
+  // 借金の流れを見張る：どん底に届いたか、完済したか
+  const track = S => {
+    const c = S.cyc || (S.cyc = { lvl: 0, deep: false, peak: 0 });
+    const D = debtTotal(S);
+    if (D > c.peak) c.peak = D;
+    if (D >= bottomOf(S)) c.deep = true;
+    if (D < 1 && c.peak > 0) {
+      const peak = c.peak, deep = c.deep;
+      c.peak = 0; c.deep = false;
+      if (deep) c.lvl++;
+      if (peak >= BAL.partyFrom) celebrate(S, peak);
+    }
+  };
+  // ---- 誘いの卓：手持ち・借金に合わせて掛け金を決める ----
+  const TYPE_LINES = {
+    rough: ['レートは小さいが、ウマもご祝儀も大きい卓だ。一気に増やせるぞ。', '小さく張って、大きく勝とうじゃないか。'],
+    calm: ['ウマもご祝儀もない、静かな卓です。場代は少し高いですが、じっくり打てます。', '荒れないルールで、こつこつ返していきましょう。'],
+    comeback: ['トップ総取りの一発勝負だ。ここで逆転しないでどうする。', '借金を一気に返すなら、この卓しかない。'],
+    party: ['完済おめでとうございます！ お祝いに、ご祝儀もレートも大盤振る舞いの特別卓をご用意しました♪'],
+  };
+  const between = (a, r) => a[0] + (a[1] - a[0]) * r();
+  const hostFor = (S, types, used, r, prefer) => {
+    if (prefer && !used.has(prefer)) return prefer;
+    const cands = Object.keys(PROF).filter(k => types.some(t => PROF[k].types.includes(t)) && !used.has(k));
+    return pick(cands.length ? cands : Object.keys(PROF).filter(k => !used.has(k)), r);
+  };
+  // 手持ちが多い時の大きな勝負（借りたお金でも、手持ちが多いと誘われる）
+  const richOffer = (S, host, r) => {
+    const uma = pick(['10-20', '10-30'], r);
+    const rate = Math.max(1000, stakeFor(S.cash * between(BAL.k.rich, r), uma));
+    // 大きな勝負は場代も高い（手持ちの数%）
+    const fee = Math.max(rate >= 3000 ? 5000 : 3000, Math.round((S.cash * (BAL.k.richFee || 0)) / 1000) * 1000);
+    return makeOffer(S, 'high', host, r, { rate, uma, oka: 20, fee, shugi: Math.max(2000, rate * 2) });
+  };
+  // 手持ちが少ない時の荒れる卓（レートは小さくても、ウマ・トビ賞・ご祝儀が大きい）
+  const roughOffer = (S, host, r) => {
+    const uma = '10-30', want = debtTotal(S) > 0 ? bottomOf(S) * between(BAL.k.roughB, r) : Math.max(S.cash, 20000) * between(BAL.k.poor, r);
+    const rate = Math.max(100, stakeFor(want, uma));
+    return makeOffer(S, 'rough', host, r, { rate, uma, oka: pick([20, 60], r), hako: true, tobi: 30, shugi: Math.max(1000, rate * 4), fee: rate >= 1000 ? 2000 : 1000 });
+  };
+  // 少しだけ借金の時の安心卓（ウマもご祝儀もなく荒れにくいが、場代は高い）
+  const calmOffer = (S, host, r) => {
+    const B = bottomOf(S), want = Math.min(B * BAL.k.calmB[1], Math.max(B * BAL.k.calmB[0], debtTotal(S) * BAL.k.calmD));
+    const rate = Math.max(500, stakeFor(want, 'none'));
+    const fee = Math.max(3000, Math.ceil((rate * BAL.k.calmFee) / 1000) * 1000);
+    return makeOffer(S, 'calm', host, r, { rate, uma: 'none', oka: 0, hako: false, tobi: 0, shugi: 0, fee, len: 'tonnan' });
+  };
+  // どん底の一発逆転（トップ総取り。1位で借金の大きな塊が消えるが、負ければさらに深く）
+  //  4位の負けが「借金×k（どん底の線×上限まで）」くらいになるレート。1位には店の逆転賞
+  const comebackOffer = (S, host, r, k) => {
+    const D = debtTotal(S), cap = Math.max(bottomOf(S) * BAL.k.comebackMax, D * (BAL.k.comebackDeep || 0));   // 深みにはまるほど、上限も上がる
+    const uma = '10-30', rate = Math.max(1000, stakeFor(Math.min(D * (k || BAL.k.comeback), cap), uma));
+    const o = makeOffer(S, 'comeback', host, r, { rate, uma, oka: 60, hako: true, tobi: 30, shugi: 0, fee: 1000, len: 'tonpu' });
+    if (BAL.k.prize) { o.prize = Math.round((Math.max(bottomOf(S), D * (BAL.k.prizeDeep || 0)) * BAL.k.prize) / 10000) * 10000; o.win += o.prize; }   // 店の逆転賞（1位だけ。深みにはまるほど大きく）
+    return o;
+  };
+  // 完済のお祝い：人物からのお誘い（大勝負）と、雀荘の募集「お祝いの大勝負♪」
+  const partyOffer = (S, host, r, posting) => {
+    const uma = '10-30', base = Math.max(S.cash, (S.party && S.party.peak) || 0);
+    const rate = Math.max(1000, stakeFor(base * BAL.k.party, uma));
+    return makeOffer(S, posting ? 'party' : 'high', host, r, { rate, uma, oka: 20, hako: true, tobi: 20, shugi: Math.max(5000, rate * 4), fee: posting ? 10000 : 5000, len: 'tonpu', party: true, line: posting ? null : PARTY_LINES[host] || PARTY_LINES.kan });
+  };
+  // 助け舟の人（その条件を満たしたとき、どん底や少しの借金の卓に顔を出す）
+  const rescueHost = S => (helpOK(S, 'kikuchi') ? 'kan' : helpOK(S, 'kaien') && !(S.intro && S.intro.ryoma >= S.day) ? 'ryoma' : null);
   const makeBoard = S => {
     const r = rng(S.day * 104729 + (S.seq % 97));
     const used = new Set(), offers = [];
-    for (const type of ['high', 'low', 'tricky']) {
-      const cands = Object.keys(PROF).filter(k => PROF[k].types.includes(type) && !used.has(k));
-      const host = pick(cands.length ? cands : Object.keys(PROF).filter(k => !used.has(k)), r);
-      used.add(host);
-      offers.push(makeOffer(S, type, host, r));
+    const add = o => { used.add(o.host); offers.push(o); return o; };
+    const mood = moodOf(S);
+    // 完済のお祝い（お誘い＋雀荘の募集）
+    if (S.party && S.party.until >= S.day) {
+      add(partyOffer(S, S.party.by, r, false));
+      add(partyOffer(S, hostFor(S, ['high', 'tricky'], used, r), r, true));
     }
-    offers.push(makeOffer(S, 'free', pick(Object.keys(PROF), r), r));
+    if (mood === 'rich') {
+      add(richOffer(S, hostFor(S, ['high'], used, r), r));
+      add(richOffer(S, hostFor(S, ['high', 'tricky'], used, r), r));
+      add(makeOffer(S, 'tricky', hostFor(S, ['tricky'], used, r), r));
+    } else if (mood === 'bottom') {
+      add(comebackOffer(S, hostFor(S, ['tricky', 'high'], used, r, rescueHost(S)), r));
+      add(comebackOffer(S, hostFor(S, ['tricky', 'high'], used, r), r, BAL.k.comeback / 2));
+      add(calmOffer(S, hostFor(S, ['low'], used, r), r));
+    } else if (mood === 'climb') {
+      add(comebackOffer(S, hostFor(S, ['tricky', 'high'], used, r, rescueHost(S)), r));
+      add(comebackOffer(S, hostFor(S, ['tricky', 'high'], used, r), r, BAL.k.comeback / 2));
+      add(calmOffer(S, hostFor(S, ['low'], used, r), r));
+    } else if (mood === 'heavy') {
+      add(roughOffer(S, hostFor(S, ['tricky'], used, r), r));
+      const uma = pick(['10-20', '10-30'], r);
+      add(makeOffer(S, 'high', hostFor(S, ['high'], used, r, rescueHost(S)), r, { uma, oka: 20, rate: Math.max(1000, stakeFor(bottomOf(S) * between(BAL.k.heavyB, r), uma)), fee: 3000, shugi: 2000 }));
+      add(calmOffer(S, hostFor(S, ['low'], used, r), r));
+    } else if (mood === 'slight') {
+      add(calmOffer(S, hostFor(S, ['low'], used, r, rescueHost(S)), r));
+      add(calmOffer(S, hostFor(S, ['low', 'high'], used, r), r));
+      add(roughOffer(S, hostFor(S, ['tricky'], used, r), r));
+    } else if (mood === 'poor') {
+      add(roughOffer(S, hostFor(S, ['tricky'], used, r), r));
+      add(roughOffer(S, hostFor(S, ['tricky', 'high'], used, r), r));
+      add(makeOffer(S, 'tricky', hostFor(S, ['tricky', 'low'], used, r), r));
+    } else {
+      for (const type of ['high', 'low', 'tricky']) add(makeOffer(S, type, hostFor(S, [type], used, r), r));
+    }
+    if (offers.length < 4) offers.push(makeOffer(S, 'free', pick(Object.keys(PROF), r), r));
     // 太宰の頼み：借金がかさむと、ジャンヌのいる卓で連帯保証人を持ちかけてくる
     const dz = S.dz || {};
     if (!(S.guar && !S.guar.done) && (dz.next || 0) <= S.day && (S.npc.dazai || {}).debt >= 1000000 && r() < 0.4) {
@@ -4641,11 +4844,12 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (!o.members.includes('jeanne')) o.members[2] = 'jeanne';
       o.dazai = { amount: Math.min(1000000, Math.max(300000, Math.round((S.npc.dazai.debt * 0.2) / 10000) * 10000)) };
       o.line = 'ジャンヌさんの前で言うのも何だが…この卓で私が勝ったら、借金の連帯保証人になってくれないか。なに、形だけさ。負けたら、今月の原稿料をそっくり君に渡そう。';
-      offers[offers.findIndex(x => x.type === 'tricky')] = o;
+      const i = offers.findIndex(x => x.type === 'tricky' || x.type === 'rough');
+      if (i >= 0) offers[i] = o; else offers.push(o);
     }
     // 賞金レース：ときどき一番上に出る
     if (!S.race && (S.raceNext || 5) <= S.day && r() < 0.35) offers.unshift(raceOffer(S));
-    S.board = { day: S.day, offers };
+    S.board = { day: S.day, offers, mood };
   };
   // ---- 賞金レース（東風3回の合計ポイント） ----
   const raceStart = S => {
@@ -4734,7 +4938,9 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     return { seat: s, rank: settle[s].rank, pt, ptYen, chips: chips[s] || 0, chipYen, fee: -o.fee, total: ptYen + chipYen - o.fee };
   });
 
-  MJ.StoryCore = { LENDERS, PROF, REGULARS, RACE, tableBorrow, personOf, fresh, minDue, repay, stepDay, advance, syncReal, borrow, consolidate, lendersToday, makeBoard, makeOffer, rulesOf, chipsOf, addChips, settleYen, debtTotal, perDay, creditRank, dateOf, npcDay, npcPay, lineFor, raceStart, raceTable, raceRecord, raceStanding, raceFinish, collectorsFor, regularsOf, limitOf };
+  // 手持ちや借金が変わって空気が変わったら、掲示板を作り直す（同じ日のうちでも）
+  const refreshBoard = S => { if (!S.board || S.board.day !== S.day || (S.board.mood && S.board.mood !== moodOf(S))) { makeBoard(S); return true; } return false; };
+  MJ.StoryCore = { refreshBoard, LENDERS, PROF, REGULARS, RACE, BAL, STAKES, stakeFor, moodOf, bottomOf, painAdd, suffered, helpOK, helped, track, celebrate, kikuCheck, ryomaCheck, tableBorrow, personOf, fresh, minDue, repay, stepDay, advance, syncReal, borrow, consolidate, lendersToday, makeBoard, makeOffer, rulesOf, chipsOf, addChips, settleYen, debtTotal, perDay, creditRank, dateOf, npcDay, npcPay, lineFor, raceStart, raceTable, raceRecord, raceStanding, raceFinish, collectorsFor, regularsOf, limitOf };
 
   // ---- 画面 ----
   class Story {
@@ -4753,7 +4959,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       S.rumors = S.rumors || []; S.intro = S.intro || { ryoma: 0 };
       S.debts.forEach(d => { if (d.lender === 'tsuke' && d.name === '雀荘のツケ') d.name = LENDERS.tsuke.name; });
       syncReal(S);
-      if (!S.board || S.board.day !== S.day) makeBoard(S);
+      refreshBoard(S);
       save(S);
       this.view = S.collect ? 'collect' : S.table ? 'table' : 'home';
       this.render();
@@ -4798,12 +5004,15 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const S = this.S;
       if (o.type === 'race') return this.raceCardHTML(o);
       const mem = o.members.map(k => { const c = MJ.charOf(k); return `<span class="som"><img class="av sm" src="${MJ.img(k)}" alt=""><small>${c.short}</small></span>`; }).join('');
-      const rules = [`${o.len === 'tonpu' ? '東風（3日）' : '半荘（7日）'}`, rateTxt(o.rate), `ウマ ${UMA_TXT[o.uma]}`, `オカ ${okaTxt(o.oka)}`, `ハコ下清算 ${o.hako ? 'あり' : 'なし'}`, o.tobi ? `トビ賞 ${o.tobi}` : '', o.shugi ? `ご祝儀 1枚${yen(o.shugi)}` : 'ご祝儀なし', `場代 ${yen(o.fee)}`].filter(Boolean);
+      const rules = [`${o.len === 'tonpu' ? '東風（3日）' : '半荘（7日）'}`, rateTxt(o.rate), `ウマ ${UMA_TXT[o.uma]}`, `オカ ${okaTxt(o.oka)}`, `ハコ下清算 ${o.hako ? 'あり' : 'なし'}`, o.tobi ? `トビ賞 ${o.tobi}` : '', o.shugi ? `ご祝儀 1枚${yen(o.shugi)}` : 'ご祝儀なし', `場代 ${yen(o.fee)}`, o.prize ? `店の逆転賞 ${yen(o.prize)}（1位だけ）` : '', o.minCash === 0 && o.type !== 'free' ? '手ぶらで入れる（足りない分は店のトイチ）' : ''].filter(Boolean);
       const host = MJ.charOf(o.host);
       const short = S.cash < o.minCash;
-      return `<div class="sof t-${o.type}"><div class="soh"><b class="sot">${TYPE_LABEL[o.type]}</b><span class="sost">${'★'.repeat(o.stars)}${'☆'.repeat(4 - o.stars)}</span></div>
+      const posting = o.type === 'party';
+      const who = posting ? '雀荘の募集' : o.type === 'free' ? 'フリー卓' : o.party ? host.short + 'からのお祝いのお誘い' : host.short + 'の誘い';
+      return `<div class="sof t-${o.type}${o.party ? ' t-partyin' : ''}"><div class="soh"><b class="sot">${posting ? '募集' : o.party ? 'お祝いのお誘い' : TYPE_LABEL[o.type]}</b><span class="sost">${'★'.repeat(o.stars)}${'☆'.repeat(4 - o.stars)}</span></div>
+        ${posting ? '<p class="spty">お祝いの大勝負♪</p>' : ''}
         ${o.dazai ? `<p class="sdz">太宰の頼み：受けて太宰より下の順位だと、太宰の借金${yen(o.dazai.amount)}の連帯保証人にされます</p>` : ''}
-        <div class="soq"><img class="av md" src="${MJ.img(o.host)}" alt=""><p><b>${o.type === 'free' ? 'フリー卓' : host.short + 'の誘い'}</b>「${esc(lineFor(S, o))}」</p></div>
+        <div class="soq"><img class="av md" src="${MJ.img(posting ? 'fx_pile' : o.host)}" alt=""><p><b>${who}</b>「${esc(lineFor(S, o))}」</p></div>
         <div class="sor">${rules.map(x => `<span>${x}</span>`).join('')}</div>
         <div class="sobot"><div class="soms">${mem}</div><div class="soev"><small>勝てば</small><b class="pos">＋${yen(o.win)}</b><small>負ければ</small><b class="neg">${yen(o.lose)}</b><small>くらい（ご祝儀・場代は別）</small></div></div>
         <button type="button" class="bigbtn sgo" data-s="join" data-id="${o.id}">${short ? `この卓に入る（手持ちが${yen(o.minCash)}に足りないので借りて入る）` : 'この卓に入る'}</button></div>`;
@@ -4903,7 +5112,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const me = R.rows[0];
       return `<section class="ss"><h3>精算</h3><p class="note">${rateTxt(o.rate)}・ウマ ${UMA_TXT[o.uma]}・オカ ${okaTxt(o.oka)}・${o.shugi ? 'ご祝儀1枚' + yen(o.shugi) : 'ご祝儀なし'}・場代${yen(o.fee)}</p>
         <div class="sstl">${rows}</div>
-        <p class="sres">あなたの手持ち：${yen(R.cashBefore)} → <b class="${R.cashAfter < 0 ? 'neg' : ''}">${yen(R.cashAfter)}</b>（${yenS(me.total)}）</p>
+        <p class="sres">あなたの手持ち：${yen(R.cashBefore)} → <b class="${R.cashAfter < 0 ? 'neg' : ''}">${yen(R.cashAfter)}</b>（${yenS(me.total + (R.prize || 0))}）</p>
         ${R.cashAfter < 0 ? `<p class="sline neg">${yen(-R.cashAfter)}足りません。どこかで借りて払うしかありません。</p>` : ''}
         ${R.borrowed ? `<p class="sline neg">卓の途中で、雀荘のトイチから合わせて${yen(R.borrowed)}借りました（10日で1割）。</p>` : ''}
         <p class="note">点数のお金は1局ごとに、ご祝儀は和了のたびに、場代は卓に着いたときに、ウマ・オカは対局の終わりに動かしました。下の表は、この卓の合計です。</p>
@@ -4990,7 +5199,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (!C) return;
       C.left.shift();
       this.parting = PARTING[Math.floor(Math.random() * PARTING.length)];
-      if (!C.left.length) { S.collect = null; this.parting = null; save(S); this.proceed(C.then); return; }
+      if (!C.left.length) { S.collect = null; this.parting = null; painAdd(S, 'coll'); save(S); this.proceed(C.then); return; }
       save(S);
       this.render();
     }
@@ -5012,12 +5221,23 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (then.kind === 'race') { if (!S.race) raceStart(S); save(S); }
       if (then.kind === 'race' || then.kind === 'raceplay') { if (S.race && !S.race.done) this.start(raceTable(S, rng(S.day * 97 + S.seq))); else this.go('home'); }
     }
-    go(view) { this.view = view; this.stall = null; this.render(); this.el.scrollTop = 0; }
+    go(view) {
+      this.view = view; this.stall = null;
+      if (view === 'home' && this.S && !this.S.race && refreshBoard(this.S)) save(this.S);
+      this.render(); this.el.scrollTop = 0;
+    }
     payNow(d, amt, pushed) {
       const S = this.S;
       const r = repay(S, d, amt);
       note(S, `${pushed ? `${d.name}に引き止められましたが、` : `${d.name}に`}${yen(r.paid)}を返しました（うち利息${yen(r.toInt)}、元金${yen(r.toPrin)}${r.fee ? `、手数料${yen(r.fee)}` : ''}）。${r.locked ? '元金はまだ返せない約束です。' : ''}`);
+      this.partyLast();
       save(S); this.render();
+    }
+    // 完済のお祝いの知らせは、返した知らせのあとに並べる
+    partyLast() {
+      const S = this.S, n = S.notes, i = n.length - 2;
+      if (i >= 0 && /お祝いの大勝負♪/.test(n[i].text)) n.push(n.splice(i, 1)[0]);
+      if (S.log.length > 1 && /お祝いの大勝負♪/.test(S.log[1].text)) S.log.unshift(S.log.splice(1, 1)[0]);
     }
     onClick(e) {
       const b = e.target.closest('[data-s]');
@@ -5130,7 +5350,6 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const members = o.members.slice();
       for (let i = members.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [members[i], members[j]] = [members[j], members[i]]; }
       S.table = { offer: o, cast: ['me'].concat(members), chips: [0, 0, 0, 0], resume: null, dazai: extra && extra.dazai && o.dazai ? { amount: o.dazai.amount } : null, cash0: S.cash, borrowed: 0, feePaid: true };
-      if (o.members.includes('ryoma')) S.intro.ryoma = S.day + (o.len === 'tonpu' ? 3 : 7) + 3;
       // 場代は、卓に着いたときに払う
       let feeFx = null;
       if (o.fee) {
@@ -5241,16 +5460,14 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const paid = (t.ptsPaid || 0) + (this.pend ? this.pend.pts : 0);
       const before = this.tableCash();
       const endYen = rows[0].ptYen - paid;
-      const r = this.addPend(endYen, endYen);
-      return { endYen, before, after: r.after, borrow: r.borrow, total: rows[0].total };
+      const prize = o.prize && rows[0].rank === 0 ? o.prize : 0;
+      const r = this.addPend(endYen + prize, endYen);
+      return { endYen, prize, before, after: r.after, borrow: r.borrow, total: rows[0].total };
     }
     // 菊池より上の順位で終えると、借り換えを持ちかけてくれる（7日以内）
-    kikuOffer(S, lines) {
-      S.kiku = { until: S.day + 7 };
-      const t = debtTotal(S) > 0 ? '菊池「君の打ち筋が気に入った。高い利息で苦しんでいるなら、僕が肩代わりしよう。年5%でいい」（7日以内に「借金と返済」から申し込めます）' : '菊池「いい打ち筋だ。困ったことがあったら、いつでも来なさい」';
-      lines.push(t);
-      note(S, t);
-    }
+    kikuOffer(S, lines) { const t = kikuCheck(S); lines.push(t); note(S, t); }
+    // 龍馬と同じ卓で打ったとき：助け舟の条件を満たしていれば、海援ファイナンスを紹介してくれる
+    ryomaIntro(S, lines) { const t = ryomaCheck(S); if (!t) return; lines.push(t); note(S, t); }
     // 対局の終わり（ui.js の「精算へ」から）
     afterGame(d, ctx) {
       const S = this.S || load();
@@ -5281,7 +5498,10 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         this.go('race');
         return;
       }
-      if (!moved) S.cash += rows[0].total;  // 前のやり方の打ちかけの卓は、最後にまとめて
+      const prize = o.prize && rows[0].rank === 0 ? o.prize : 0;
+      if (!moved) S.cash += rows[0].total + prize;  // 前のやり方の打ちかけの卓は、最後にまとめて
+      if (prize) { lines.push(`一発逆転で1位！ 店から逆転賞${yen(prize)}をもらいました。`); note(S, `一発逆転の卓で1位になり、店から逆転賞${yen(prize)}をもらいました。`, 'fx_bag'); }
+      else if (o.prize) { const w = d.settle.findIndex(x => x.rank === 0); if (w > 0 && S.npc[cast[w]]) { S.npc[cast[w]].cash += o.prize; lines.push(`店の逆転賞${yen(o.prize)}は、${MJ.charOf(cast[w]).short}が持っていきました。`); } }
       // コンピューターのお金：クレオパトラは国庫から、楊貴妃は玄宗が払う。ほかの人は足りなければ借金になる
       for (let s = 1; s < 4; s++) {
         const k = cast[s];
@@ -5291,7 +5511,9 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       }
       const days = o.len === 'tonpu' ? 3 : 7;
       advance(S, days);
+      track(S);
       if (beatKan) this.kikuOffer(S, lines);
+      if (cast.includes('ryoma')) this.ryomaIntro(S, lines);
       // 太宰の頼みを受けていたら：太宰より下なら連帯保証人に。上なら原稿料…のはずが
       if (dz) {
         const ds = cast.indexOf('dazai');
@@ -5307,13 +5529,13 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         }
         S.dz = { next: S.day + 45 };
       }
-      S.hist.unshift({ day: S.day, title: `${TYPE_LABEL[o.type]}（${MJ.charOf(o.host).short}）`, rank: rows[0].rank, pt: rows[0].pt, yen: rows[0].total });
+      S.hist.unshift({ day: S.day, title: `${o.party && o.type !== 'party' ? 'お祝いのお誘い' : TYPE_LABEL[o.type]}（${MJ.charOf(o.host).short}）`, rank: rows[0].rank, pt: rows[0].pt, yen: rows[0].total + prize });
       S.hist = S.hist.slice(0, 50);
-      note(S, `${MJ.charOf(o.host).short}の卓で${rows[0].rank + 1}位、${yenS(rows[0].total)}。`);
+      note(S, `${MJ.charOf(o.host).short}の卓で${rows[0].rank + 1}位、${yenS(rows[0].total + prize)}。`);
       S.table = null;
       makeBoard(S);
       save(S);
-      this.result = { offer: o, rows, cast, cashBefore: before, cashAfter: S.cash, lines, borrowed };
+      this.result = { offer: o, rows, cast, cashBefore: before, cashAfter: S.cash, lines, borrowed, prize };
       this.el.hidden = false;
       $('#title-scr').hidden = true;
       this.go('settle');
@@ -5342,7 +5564,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   const add = node => { const l = layer(); if (l) l.appendChild(node); return node; };
   const play = (node, frames, opt) => { if (!node.animate) return null; const a = node.animate(frames, Object.assign({ fill: 'both', easing: 'ease-out' }, opt)); anims.push(a); return a; };
   // お金の絵の大きさ：対局の終わりの絵（高さ190px・画面の高さの34%まで）より少しだけ小さく
-  const ASPECT = { fx_fly: 1.3, fx_stack: 2.88, fx_tall: 1.24 };
+  const ASPECT = { fx_fly: 1.3, fx_stack: 2.88, fx_tall: 1.24, fx_bag: 0.89 };
   const billSize = name => {
     const a = ASPECT[name] || 1.3;
     let h = Math.min(innerHeight * 0.26, 150), w = h * a;
@@ -5494,12 +5716,18 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     begin(ui);
     const me = pos(0);
     let t = 0;
-    if (p.borrow) t = shortScene(ui, p, 0, p.before, Math.min(0, p.endYen), [2, 1, 3]);
+    const mid = p.after - (p.prize || 0);   // 店の逆転賞をもらう前の手持ち
+    if (p.borrow) t = shortScene(ui, Object.assign({}, p, { after: mid }), 0, p.before, Math.min(0, p.endYen), [2, 1, 3]);
     else if (p.endYen) {
       cap(`ウマ・オカの精算 ${yenS(p.endYen)}`, p.endYen > 0 ? 'plus' : 'minus', me, 0, 2000);
-      t = p.endYen > 0 ? flow(ui, 'fx_tall', [2, 1, 3], [0], bills(p.endYen), 0, p.before, p.after) : flow(ui, 'fx_fly', [0], [2, 1, 3], bills(p.endYen), 0, p.before, p.after);
+      t = p.endYen > 0 ? flow(ui, 'fx_tall', [2, 1, 3], [0], bills(p.endYen), 0, p.before, mid) : flow(ui, 'fx_fly', [0], [2, 1, 3], bills(p.endYen), 0, p.before, mid);
     }
-    const tot = p.total;
+    // 一発逆転の1位：店の逆転賞（お金の袋が店から飛んでくる）
+    if (p.prize) {
+      cap(`店の逆転賞 ${yenS(p.prize)}`, 'plus', [me[0], me[1] - 52], t, 2000);
+      t = flow(ui, 'fx_bag', ['house'], [0], 1, t, mid, p.after) - 200;
+    }
+    const tot = p.total + (p.prize || 0);
     const pic = tot >= 300000 ? 'fx_bag' : tot >= 100000 ? 'fx_pile' : tot > 0 ? 'fx_tall' : tot <= -100000 ? 'fx_beg' : tot < 0 ? 'fx_worry' : 'fx_stack';
     const say = tot >= 100000 ? `大勝ち！ この卓で ${yenS(tot)}` : tot > 0 ? `この卓で ${yenS(tot)}` : tot <= -100000 ? `この卓で ${yenS(tot)}…` : tot < 0 ? `この卓で ${yenS(tot)}` : 'この卓は、とんとん';
     pop(pic, pos('center'), t, 2400, say);
@@ -7667,7 +7895,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         ${this.g.history.length ? `<h3 class="hh">局ごとの結果</h3>${this.histList(this.g.history.length)}` : ''}`;
       if (this.story) {
         const ep = MJ.Story ? MJ.Story.endMoney(d, this.story) : null;
-        const ml = ep ? `<p class="note stl">対局の終わりの精算（ウマ・オカ）：${ep.endYen >= 0 ? '＋' : '−'}${num(Math.abs(ep.endYen))}円${ep.borrow ? `（足りない分、店のトイチで${num(ep.borrow)}円借りました）` : ''}／手持ち ${num(ep.after)}円</p>` : '';
+        const ml = ep ? `<p class="note stl">対局の終わりの精算（ウマ・オカ）：${ep.endYen >= 0 ? '＋' : '−'}${num(Math.abs(ep.endYen))}円${ep.prize ? `・店の逆転賞 ＋${num(ep.prize)}円` : ''}${ep.borrow ? `（足りない分、店のトイチで${num(ep.borrow)}円借りました）` : ''}／手持ち ${num(ep.after)}円</p>` : '';
         if (ep && MJ.FX) setTimeout(() => { if (!$('#ov').hidden) MJ.FX.end(ep, this); }, 60);
         await this.overlay(body + ml, '精算へ');
         const ctx = this.story;
