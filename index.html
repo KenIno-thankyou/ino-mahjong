@@ -754,6 +754,19 @@ p.tobi{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,120,
 .ssth .sstot{font-size:16px;white-space:nowrap}
 .ssbk{display:flex;flex-wrap:wrap;gap:0 12px;margin:3px 0 0 2.8em;font-size:12.5px;line-height:1.55;color:#cfdad3}
 
+/* ===== 自動モード1 ===== */
+.shead .sauto{flex:none;margin-left:auto;margin-right:8px;min-height:40px;padding:0 12px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(0,0,0,.25);color:var(--ink);font-size:14px;font-weight:700;white-space:nowrap}
+.shead .sauto.on{background:#6b3fa0;border-color:#b48cff;color:#fff}
+#acts .ab.mauto{flex:none;min-width:0;padding:0 16px;background:#6b3fa0;border-color:#b48cff;color:#fff;font-size:16px;font-weight:800}
+#acts .ab.mauto+.hint{flex-basis:100%;text-align:right}
+/* ===== ストーリー：違法金融の引き止め ===== */
+.sstall{margin-top:8px;padding:10px;border-radius:12px;background:rgba(0,0,0,.28);border:2px dashed rgba(255,156,138,.6)}
+.sstall .ssq{display:flex;align-items:flex-start;gap:8px}
+.sstall .ssq p{margin:0;font-size:15px;line-height:1.55}
+.sstall .ssq p b{display:block;font-size:12.5px;color:var(--mute)}
+.sstall .btnrow{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.sstall .btnrow .sbtn{width:100%;margin:0}
+
 </style>
 </head>
 <body>
@@ -3053,7 +3066,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const S = this.S, R = S.rules, g = this.ui.g;
       const inGame = !!(g && g.players && !g.ended);
       const yn = [[true, 'あり'], [false, 'なし']];
-      let h = `<div class="shead"><h2 id="set-title">設定</h2><button type="button" class="sclose" data-close="1">閉じる</button></div>`;
+      const auto = this.ui.auto;
+      let h = `<div class="shead"><h2 id="set-title">設定</h2>${S.luckOpen ? `<button type="button" class="sauto${auto ? ' on' : ''}" data-auto="1" aria-pressed="${auto}">自動モード1：${auto ? '入' : '切'}</button>` : ''}<button type="button" class="sclose" data-close="1">閉じる</button></div>`;
       if (inGame) {
         h += '<p class="snote">ルール・役・対戦相手の変更は、次の対局から使われます。音の変更はすぐに変わります。</p>';
         // 対局を途中で終える（まちがって押さないよう、もう一度たずねる）
@@ -3191,6 +3205,12 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const b = t.closest('button');
       if (!b) return;
       if (b.dataset.close) { this.close(); return; }
+      if (b.dataset.auto) {
+        this.ui.setAuto(!this.ui.auto);
+        this.ui.toast(this.ui.auto ? '自動モード1を入れました。あなたの席もコンピューターが打ちます' : '自動モード1を切りました');
+        this.render();
+        return;
+      }
       if (b.dataset.quit) {
         if (b.dataset.quit === 'yes') { this.quitAsk = false; this.ui.quitGame(); this.close(); return; }
         this.quitAsk = b.dataset.quit === 'ask';
@@ -4136,11 +4156,11 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     daifuku: { name: '大福信販', kind: 'legal', rate: 0.18, limit: 300000, sameDay: false, minCredit: 40, prepayFee: 0, ad: '審査は翌日。毎月の返済日に、最低額（残りの3%か利息の多い方）を払います' },
     shochiku: { name: '松竹ファイナンス', kind: 'legal', rate: 0.18, limit: 500000, sameDay: true, minCredit: 55, prepayFee: 0, ad: '即日融資（審査あり）' },
     kogane: { name: 'こがねローン', kind: 'legal', rate: 0.15, limit: 1000000, sameDay: false, minCredit: 65, prepayFee: 0.03, ad: '年15%の安心金利。ただし元金を早く返すと手数料3%' },
-    himawari: { name: 'SNS個人間融資「ひまわり」', kind: 'yami', rate10: 0.1, limit: 300000, cut: 0.1, sameDay: true, minCredit: 0, ad: '「審査なし・即日・誰でもOK」10日で1割（トイチ）。手数料の1割を先に引きます' },
-    niko: { name: 'ソフト闇金「ニコニコ」', kind: 'yami', rate10: 0.3, limit: 2000000, cut: 0.05, sameDay: true, minCredit: 0, ad: '「ブラックOK・やさしい取り立て」10日で3割（トサン）' },
+    himawari: { name: 'SNS個人間融資「ひまわり」', kind: 'yami', rate10: 0.1, limit: 300000, cut: 0.1, sameDay: true, minCredit: 0, ad: '「審査なし・即日・誰でもOK」10日で1割（トイチ）。手数料の1割を先に引きます', stall: '今回は利息だけでいいですよ。元金は、また今度で大丈夫ですから' },
+    niko: { name: 'ソフト闇金「ニコニコ」', kind: 'yami', rate10: 0.3, limit: 2000000, cut: 0.05, sameDay: true, minCredit: 0, ad: '「ブラックOK・やさしい取り立て」10日で3割（トサン）', stall: 'いやいや、今回は利息だけで十分ですよ。無理しないでくださいね' },
     kaien: { name: '海援ファイナンス', kind: 'intro', rate: 0.12, limit: 5000000, sameDay: true, minCredit: 0, lockDays: 90, ad: '龍馬の紹介。「審査なし・おまとめ歓迎」年12%。ただし90日間は元金を返せません' },
     // どこからも借りられないときの最後の手段（いくらでも貸すが、トイチ）
-    tsuke: { name: '雀荘のツケ', kind: 'yami', rate10: 0.1, limit: 1e12, cut: 0, sameDay: true, minCredit: 0, last: true, ad: 'マスター「払えねえなら、ツケにしといてやる。もちろん利息はトイチだ」' },
+    tsuke: { name: '雀荘のツケ', kind: 'yami', rate10: 0.1, limit: 1e12, cut: 0, sameDay: true, minCredit: 0, last: true, ad: 'マスター「払えねえなら、ツケにしといてやる。もちろん利息はトイチだ」', stall: '今回は利息だけでいいぜ。元金なんざ、そのうちでいい' },
   };
   MJ.LENDERS = LENDERS;
   const KIND_LABEL = { legal: '正規', yami: '違法', intro: '紹介' };
@@ -4468,7 +4488,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         return `<div class="sdb2 k-${d.kind}"><div class="sdh"><img class="sni" src="${MJ.img(d.kind === 'legal' ? 'st_shakuyo' : 'st_akudaikan')}" alt=""><b>${esc(d.name)}</b><span class="skind">${KIND_LABEL[d.kind]}</span><span>${rate}</span></div>
           <div class="sdn"><span>残りの元金 <b>${yen(d.principal)}</b></span><span>たまった利息 <b class="neg">${yen(d.interest)}</b></span><span>借りた額 ${yen(d.borrowed)}（${d.day0}日目）</span></div>
           <p class="sdd">${due}${L.prepayFee ? `・元金を早く返すと手数料${pct(L.prepayFee)}` : ''}</p>${lock}
-          <div class="sdp"><button type="button" class="sbtn" data-s="pay" data-id="${d.id}" data-amt="10000">1万円返す</button><button type="button" class="sbtn" data-s="pay" data-id="${d.id}" data-amt="50000">5万円返す</button><button type="button" class="sbtn" data-s="pay" data-id="${d.id}" data-amt="all">全部返す</button></div></div>`;
+          <div class="sdp"><button type="button" class="sbtn" data-s="pay" data-id="${d.id}" data-amt="10000">1万円返す</button><button type="button" class="sbtn" data-s="pay" data-id="${d.id}" data-amt="50000">5万円返す</button><button type="button" class="sbtn" data-s="pay" data-id="${d.id}" data-amt="all">全部返す</button></div>${this.stallHTML(d)}</div>`;
       }).join('') || '<p class="note">借金はありません。</p>';
       const L = lendersToday(S, false);
       const amts = [10000, 30000, 50000, 100000, 300000, 1000000];
@@ -4477,6 +4497,14 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       return `<section class="ss"><h3>借金の一覧</h3><p class="note">返したお金は、まず利息に回り、残りで元金が減ります。</p>${rows}</section>
         <section class="ss"><h3>借りる（今日の金融）</h3>${lend}</section>
         <button type="button" class="sbtn strong" data-s="home">掲示板にもどる</button>`;
+    }
+    // 違法金融は、元金を返そうとすると「今回は利息だけで…」と一度引き止める
+    stallHTML(d) {
+      const st = this.stall;
+      if (!st || st.id !== d.id) return '';
+      const L = LENDERS[d.lender] || {}, i = Math.round(d.interest);
+      return `<div class="sstall" id="sstall"><div class="ssq"><img class="sni" src="${MJ.img('st_akudaikan')}" alt=""><p><b>${esc(d.name)}</b>「${esc(L.stall || '今回は利息だけでいいですよ')}」</p></div>
+        <div class="btnrow"><button type="button" class="sbtn" data-s="stallint" data-id="${d.id}">${i > 0 ? `言われたとおり、利息${yen(Math.min(i, Math.max(0, this.S.cash)))}だけ払う` : '言われたとおり、今回はやめておく'}</button><button type="button" class="sbtn danger" data-s="stallgo" data-id="${d.id}">それでも元金も返す</button></div></div>`;
     }
     rankHTML() {
       const S = this.S;
@@ -4541,7 +4569,13 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const body = v === 'debt' ? this.debtHTML() : v === 'rank' ? this.rankHTML() : v === 'log' ? this.logHTML() : v === 'table' ? this.tableHTML() : v === 'need' ? this.borrowHTML() : v === 'settle' ? this.settleHTML() : v === 'reset' ? this.resetHTML() : this.homeHTML();
       this.el.innerHTML = this.head() + body + this.trivia();
     }
-    go(view) { this.view = view; this.render(); this.el.scrollTop = 0; }
+    go(view) { this.view = view; this.stall = null; this.render(); this.el.scrollTop = 0; }
+    payNow(d, amt, pushed) {
+      const S = this.S;
+      const r = repay(S, d, amt);
+      note(S, `${pushed ? `${d.name}に引き止められましたが、` : `${d.name}に`}${yen(r.paid)}を返しました（うち利息${yen(r.toInt)}、元金${yen(r.toPrin)}${r.fee ? `、手数料${yen(r.fee)}` : ''}）。${r.locked ? '元金はまだ返せない約束です。' : ''}`);
+      save(S); this.render();
+    }
     onClick(e) {
       const b = e.target.closest('[data-s]');
       if (!b) return;
@@ -4571,8 +4605,27 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         if (!d) return;
         const amt = b.dataset.amt === 'all' ? Math.ceil(d.principal * (1 + ((LENDERS[d.lender] || {}).prepayFee || 0)) + d.interest) : +b.dataset.amt;
         if (S.cash <= 0) { this.ui.toast('手持ちがありません'); return; }
-        const r = repay(S, d, amt);
-        note(S, `${d.name}に${yen(r.paid)}を返しました（うち利息${yen(r.toInt)}、元金${yen(r.toPrin)}${r.fee ? `、手数料${yen(r.fee)}` : ''}）。${r.locked ? '元金はまだ返せない約束です。' : ''}`);
+        // 違法金融で元金まで減る返し方をしようとすると、まず引き止められる（頼むたびに1回）
+        if (d.kind === 'yami' && Math.min(amt, S.cash) > Math.round(d.interest)) {
+          this.stall = { id: d.id, amt };
+          this.render();
+          const el = this.el.querySelector('#sstall');
+          if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+          return;
+        }
+        this.payNow(d, amt);
+        return;
+      }
+      if (a === 'stallgo' || a === 'stallint') {
+        const st = this.stall, d = S.debts.find(x => String(x.id) === b.dataset.id);
+        this.stall = null;
+        if (!st || !d) { this.render(); return; }
+        if (a === 'stallgo') { this.payNow(d, st.amt, true); return; }
+        const i = Math.min(Math.round(d.interest), Math.max(0, S.cash));
+        if (i > 0) {
+          const r = repay(S, d, i);
+          note(S, `${d.name}に言われるまま、利息${yen(r.toInt)}だけ払いました。元金${yen(d.principal)}はそのまま（ジャンプ）。`);
+        } else note(S, `${d.name}に言われるまま、今回は返すのをやめました。元金${yen(d.principal)}はそのまま。`);
         save(S); this.render();
         return;
       }
@@ -4845,9 +4898,10 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
   class Human {
     constructor(ui, id) { this.ui = ui; this.id = id; }
     live() { return this.ui.gid === this.id; }
-    onTurn(v, o) { return this.live() ? this.ui.askTurn(v, o) : HANG(); }
-    onRon(v, info) { return this.live() ? this.ui.askRon(v, info) : HANG(); }
-    onCall(v, info) { return this.live() ? this.ui.askCall(v, info) : HANG(); }
+    // 自動モード1のときは、あなたの席もコンピューターが打つ
+    onTurn(v, o) { if (!this.live()) return HANG(); return this.ui.auto ? this.ui.autoTurn(v, o, this.id) : this.ui.askTurn(v, o); }
+    onRon(v, info) { if (!this.live()) return HANG(); return this.ui.auto ? this.ui.autoAsk('onRon', v, info, this.id) : this.ui.askRon(v, info); }
+    onCall(v, info) { if (!this.live()) return HANG(); return this.ui.auto ? this.ui.autoAsk('onCall', v, info, this.id) : this.ui.askCall(v, info); }
   }
 
   class UI {
@@ -5057,6 +5111,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     newGame(resume, castKeys, gs, opts) {
       opts = opts || {};
       const S = MJ.Settings.data;
+      this.autoAI = null; this.autoGate = true; this.gateRes = null;
       if (MJ.Story && MJ.Story.el) MJ.Story.el.hidden = true;
       this.story = opts.story || null;
       $('#title-scr').hidden = true;
@@ -5114,6 +5169,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
           se('round');
           await this.big(g.roundLabel(), 'round', { sub: g.honba ? g.honba + '本場' : '' });
           this.manpuStart();
+          if (this.autoGate) { this.autoGate = false; if (this.auto) await this.waitStart(); }
           return;
         case 'draw':
           if (d.seat === 0) { this.myDrawn = d.tile; this.flashT = true; }
@@ -5380,7 +5436,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     // ---- あなたの番・鳴きの確認 ----
     askTurn(v, o) {
       return new Promise(res => {
-        this.turn = { o, res };
+        this.turn = { o, res, v };
         this.sel = null; this.riichiMode = false; this.sub = null;
         this.luckMsg = !!o.luck;
         this.render();
@@ -5389,8 +5445,47 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         }
       });
     }
-    askRon(v, info) { return new Promise(res => { this.prompt = { kind: 'ron', res, tile: info.tile, from: info.from }; this.sub = null; this.render(); }); }
-    askCall(v, info) { return new Promise(res => { this.prompt = { kind: 'call', res, tile: info.tile, from: info.from, opts: info.options }; this.sub = null; this.render(); }); }
+    askRon(v, info) { return new Promise(res => { this.prompt = { kind: 'ron', res, tile: info.tile, from: info.from, v, info }; this.sub = null; this.render(); }); }
+    askCall(v, info) { return new Promise(res => { this.prompt = { kind: 'call', res, tile: info.tile, from: info.from, opts: info.options, v, info }; this.sub = null; this.render(); }); }
+    // ---- 自動モード1（ページを閉じるまで。隠し設定から入れる） ----
+    autoAgent() { return this.autoAI || (this.autoAI = new MJ.AIPlayer({})); }
+    setAuto(on) {
+      this.auto = !!on;
+      if (!this.auto && this.gateRes) { const r = this.gateRes; this.gateRes = null; r(); }
+      if (this.auto) {
+        // 入れた時に、あなたの判断を待っていたら、その分からコンピューターに任せる
+        const t = this.turn, p = this.prompt, id = this.gid;
+        if (t && t.v) setTimeout(async () => { if (this.turn !== t || !this.auto) return; const act = await this.autoTurn(t.v, t.o, id); if (this.turn === t && act) this.finish(act); }, 0);
+        else if (p && p.v) setTimeout(async () => { if (this.prompt !== p || !this.auto) return; const ans = await this.autoAsk(p.kind === 'ron' ? 'onRon' : 'onCall', p.v, p.info, id); if (this.prompt === p) this.answer(ans); }, 0);
+      }
+      if (this.g && this.g.players) this.render();
+    }
+    // 対局の始まり：配牌を見られるように、「自動で打ち始める」を押すまで待つ
+    waitStart() {
+      return new Promise(res => { this.gateRes = res; this.renderControls(); });
+    }
+    async autoTurn(v, o, id) {
+      const live = () => this.gid === id;
+      this.luckMsg = !!o.luck;
+      this.render();
+      await wait(o.inRiichi ? 300 : 520);  // ふだんの速さで、少し考えてから
+      if (!live()) return HANG();
+      const act = await this.autoAgent().onTurn(v, o);
+      if (!live()) return HANG();
+      if (act && act.type === 'discard' && act.tile != null && !o.inRiichi) {
+        this.sel = act.tile; this.renderControls();  // 切る牌を一度持ち上げて見せる
+        await wait(330);
+        if (!live()) return HANG();
+        this.sel = null;
+      }
+      this.luckMsg = false;
+      return act;
+    }
+    async autoAsk(fn, v, info, id) {
+      await wait(fn === 'onRon' ? 350 : 280);
+      if (this.gid !== id) return HANG();
+      return this.autoAgent()[fn](v, info);
+    }
     finish(act) {
       const t = this.turn;
       if (!t) return;
@@ -5420,6 +5515,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
       const b = e.target.closest('button[data-a]');
       if (!b) return;
       const [a, idx] = b.dataset.a.split(':');
+      if (a === 'autogo') { const r = this.gateRes; this.gateRes = null; this.renderControls(); if (r) r(); return; }
+      if (a === 'autooff') { this.setAuto(false); this.toast('自動モード1を止めました'); return; }
       if (a === 'back') { this.sub = null; this.renderControls(); return; }
       if (this.prompt) {
         const p = this.prompt;
@@ -5562,6 +5659,7 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
     }
     actsHTML() {
       const b = (a, label, cls, inner) => `<button type="button" class="ab ${cls}" data-a="${a}">${inner || label}</button>`;
+      if (this.gateRes) return b('autogo', '自動で打ち始める', 'win');
       if (this.sub) {
         const opts = this.sub.list.map((op, i) => {
           const ids = op.tiles ? op.tiles : [this.g.players[0].hand.find(id => (id >> 2) === op.kind)];
@@ -5585,6 +5683,8 @@ MJ.IMG = {"akutagawa":"data:image/webp;base64,UklGRiwdAABXRUJQVlA4WAoAAAAQAAAA3w
         if (o.inRiichi && (o.canTsumo || o.ankanKinds.length)) h += b('tsumogiri', 'ツモ切り', 'pass');
         return h;
       }
+      // 自動モード1で打っている間の印（押すと、その場で止まる）
+      if (this.auto) return `<button type="button" class="ab mauto" data-a="autooff" aria-label="自動モード1を止める">自動</button>${this.luckMsg ? '<p class="hint">★ラッキー！ 当たり牌をよけて切ります</p>' : ''}`;
       return '';
     }
     hintText() {
