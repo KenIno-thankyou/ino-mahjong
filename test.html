@@ -4188,6 +4188,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     }
     return new Uint8Array(out);
   };
+  // 隠し設定を「出している」かどうかは、呪文に入れない（呪文から戻すと、いつもしまった状態になる）
+  const hideSecret = st => (st && typeof st === 'object' ? Object.assign({}, st, { luckOpen: false }) : st);
   // いまのデータを集める
   const collect = () => {
     const items = {};
@@ -4198,6 +4200,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       try { items[k] = JSON.parse(raw); } catch (e) { /* 読めないものは入れない */ }
     }
     if (items['mj-story-v1']) items['mj-story-v1'] = trimStory(items['mj-story-v1']);
+    items['mj-settings-v1'] = hideSecret(items['mj-settings-v1']);
     return { v: 1, t: Date.now(), items };
   };
   // 中身のあらまし（呪文の見出しと、読んだときの確かめに使う）
@@ -4254,7 +4257,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     apply(d) {
       for (const k of KEYS) {
         try {
-          if (Object.prototype.hasOwnProperty.call(d.items, k)) localStorage.setItem(k, JSON.stringify(d.items[k]));
+          if (Object.prototype.hasOwnProperty.call(d.items, k)) localStorage.setItem(k, JSON.stringify(k === 'mj-settings-v1' ? hideSecret(d.items[k]) : d.items[k]));
           else localStorage.removeItem(k);
         } catch (e) { /* 書けない環境では何もしない */ }
       }
