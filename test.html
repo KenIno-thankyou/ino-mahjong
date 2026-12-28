@@ -3714,7 +3714,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     const R = D.rec, net = D.cash - D.debt, t = R.tables;
     const neg = v => (v < 0 ? ' class="neg"' : '');
     const avg = t ? (R.ranks[0] + 2 * R.ranks[1] + 3 * R.ranks[2] + 4 * R.ranks[3]) / t : 0;
-    const since = R.since > 1 ? `<p class="note">和了った役・放銃・金融に払った額は、${R.since}日目から数えています（それより前は記録していません）。${R.seedTables ? `卓の数と順位には、それより前の${R.seedTables}卓も入っています。` : ''}</p>` : '';
+    const since = R.since > 1 ? `<p class="note">和了った役・放銃・金融に払った額と、おいしい話の卓・お祝いの卓・賞金レース・借金取りの回数は、${R.since}日目から数えています（それより前は記録していません）。${R.seedTables ? `卓の数と順位には、それより前の${R.seedTables}卓も入っています。` : ''}</p>` : '';
     const mx = Math.max(...R.ranks, 1);
     const bars = R.ranks.map((n, i) => `<div class="rbar"><span class="rl">${i + 1}位</span><span class="rtrack"><span class="rfill r${i + 1}" style="width:${(n / mx) * 100}%"></span></span><b>${n}回</b><small>${pctTxt(n, t)}</small></div>`).join('');
     const yk = Object.entries(R.yaku).sort((a, b) => b[1] - a[1]);
