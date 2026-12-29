@@ -888,6 +888,24 @@ p.tobi{margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(255,120,
 .slcv small{font-size:12px;color:var(--mute)}
 .slcv b{font-size:17px;white-space:nowrap}
 
+/* 思考画面：役作りの候補の判定（狙い目・自然につく・遠回り・見込みなし・テンパイ止まり） */
+.vtg{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12.5px;line-height:1.5;background:rgba(255,255,255,.12);color:#e8efe9;align-self:center}
+.plc.pgo .vtg{background:rgba(246,195,68,.25);color:#ffe9a8}
+.plc.pok .vtg{background:rgba(95,224,143,.2);color:#c8f5d8}
+.vtg.vst{background:rgba(255,160,122,.22);color:#ffd0bd}
+.plc.pxx{border-left-color:#e57373}
+.plc.pxx .mk,.plos li.pxx .mk{color:#ff9d9d}
+.pcp{font-size:14px;color:#c8f5d8}
+.plst{color:#ffd0bd}
+.plos{margin:10px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.18)}
+.plot{margin:0 0 4px;font-size:14px;color:var(--mute)}
+.plos ul{margin:0;padding:0;list-style:none}
+.plos li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;padding:4px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px;line-height:1.5}
+.plos li:first-child{border-top:0}
+.plos li .mk{font-size:16px;color:#b8c4be}
+.plon{font-weight:600}
+.plod{color:var(--mute);font-size:13.5px}
+
 </style>
 </head>
 <body>
@@ -2228,7 +2246,14 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         for (const b of need) for (const x of [b, b + 1, b + 2]) if (c[x] > 0) have++;
         if (have >= need.length * 3 - 5) pats.push(need.map(b => [b, b + 1, b + 2]));
       }
-      if (pats.length) add(name, d => Math.min(...pats.map(p => reserve(d, p, k))), null, d => bestOf(d, pats, k));
+      const NUMK = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+      const label = d => {
+        const b = bestOf(d, pats, k);
+        if (!b || !b.sets.length) return '';
+        const x = b.sets[0][0];
+        return name === '三色同順' ? NUMK[x % 9] + NUMK[x % 9 + 1] + NUMK[x % 9 + 2] : SUITN[(x / 9) | 0];
+      };
+      if (pats.length) add(name, d => Math.min(...pats.map(p => reserve(d, p, k))), label, d => bestOf(d, pats, k));
     };
     seqYaku('三色同順', [0, 1, 2, 3, 4, 5, 6].map(n => [n, 9 + n, 18 + n]));
     seqYaku('一気通貫', [0, 1, 2].map(su => [su * 9, su * 9 + 3, su * 9 + 6]));
@@ -2342,10 +2367,12 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         s = bestS; u = Math.max(0, bestU); cut = bestX;
         d[bestX]--;
       } else { s = def.S(d); u = ukeY(def, d, s); }
-      let p = T.reachProb(s, u, U, r), shape = null;
+      let p = T.reachProb(s, u, U, r), shape = null, D = null;
+      // pAt(t)：t回ツモるまでにテンパイまで届く見込み（和了りまでの見込みを、ツモの回数ごとに足して出すのに使う）
+      let pAt = t => T.reachProb(s, u, U, t);
       if (def.shape && s < 20) shape = def.shape(d);
       if (def.detail && s < 20) {
-        const D = def.detail(d);
+        D = def.detail(d);
         if (D) miss = Object.keys(D.miss).map(Number);
         if (D && !shape) shape = { type: 'sets', sets: D.sets };
         if (D && s > 0) {
@@ -2355,11 +2382,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
             list.sort((a, b) => b.left - a.left);
             list[0] = { left: list[0].left, n: list[0].n - 1 };
           }
-          let pSpec = 1;
-          for (const it of list) if (it.n > 0) pSpec *= T.pAtLeast(it.left, U, r, it.n);
-          let pGen = 1;
+          let uR = 0;
           if (restNeed >= 1) {
-            let uR = 0;
             for (let x = 0; x < 34; x++) {
               const left = 4 - vis[x];
               if (left <= 0) continue;
@@ -2367,12 +2391,35 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
               if (R(D.rest, D.rk) < D.restS) uR += left;
               D.rest[x]--;
             }
-            pGen = T.reachProb(restNeed - 1, uR, U, r);
           }
-          p = pSpec * pGen;
+          pAt = t => {
+            let pSpec = 1;
+            for (const it of list) if (it.n > 0) pSpec *= T.pAtLeast(it.left, U, t, it.n);
+            return pSpec * (restNeed >= 1 ? T.reachProb(restNeed - 1, uR, U, t) : 1);
+          };
+          p = pAt(r);
         }
       }
-      return { name: def.name, s, u, p, label: def.label && s < 20 ? def.label(d) : '', cut, miss, shape };
+      if (s <= 0) pAt = () => 1;
+      // 一緒につく役：その役の形のまま、同じ向聴で断么九・平和にもできるか（できれば点数に足す）
+      let comp = [];
+      if (s < 20 && def.name !== '断么九' && def.name !== '平和' && def.name !== '立直') {
+        const isY = MJ.isYaochu;
+        const tanOK = on('断么九') && ms.every(simpleMeld) && (closed || v.rules.kuitan !== false);
+        const pinOK = on('平和') && k === 0;
+        if (D && D.sets && D.sets.length) {
+          const tan = tanOK && D.sets.every(set => set.every(x => !isY(x))) && D.mc + R(zero(D.rest, isY), D.rk) <= D.s;
+          const pin = pinOK && D.sets.every(set => set.length === 3 && set[0] !== set[1]) && D.mc + MJ.shantenCons(D.rest, D.rk, 'pinfu', yh) <= D.s;
+          if (tan && pin && D.mc + MJ.shantenCons(zero(D.rest, isY), D.rk, 'pinfu', yh) <= D.s) comp = ['断么九', '平和'];
+          else if (tan) comp = ['断么九'];
+          else if (pin) comp = ['平和'];
+        } else if (def.name === '七対子') {
+          if (tanOK && c7(zero(d, isY)) <= s) comp = ['断么九'];
+        } else if (def.name === '対々和') {
+          if (tanOK && MJ.shantenCons(zero(d, isY), k, 'toitoi') <= s) comp = ['断么九'];
+        }
+      }
+      return { name: def.name, s, u, p, pAt, comp, label: def.label && s < 20 ? def.label(d) : '', cut, miss, shape };
     }).filter(y => y.s < 20);
   };
 
@@ -8052,12 +8099,21 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       // 和了れる見込みの目安：テンパイまで届く見込み × テンパイしてから残りのツモで和了れる見込み
       //（待ちの枚数 n、残り rr 回。ロンも入れて、1回の番に2回くらい和了りの機会があると考える）
       const winRate = (n, rr, own) => (rr <= 0 || A.U <= 0 || n <= 0 ? 0 : 1 - Math.pow(Math.max(0, 1 - n / A.U), (own ? 1 : 2) * rr));
-      const drawsTo = (sh, u) => { let e = 0; for (let j = 0; j < sh; j++) e += A.U / Math.max(4, u * Math.pow(0.6, j)); return e; };
-      const pWin = (sh, u, p, n) => (sh <= 0 ? winRate(n, A.r) : p * winRate(n, Math.max(0, A.r - drawsTo(sh, u))));
+      // 和了りまでの見込み：t回目のツモでテンパイに届く見込み × 残り（r−t回）で和了れる見込み を、t ごとに足し合わせる
+      //（前は「テンパイまでの平均のツモ回数」で出していたため、残りツモが足りないと0になって候補ごと消えていた）
+      const winBy = (F, sh, n) => {
+        if (sh <= 0) return winRate(n, A.r);
+        let tot = 0, prev = 0;
+        for (let t = 1; t <= A.r; t++) { const f = F(t); tot += Math.max(0, f - prev) * winRate(n, A.r - t); prev = f; }
+        return tot;
+      };
       const baseRound = Math.round(basePts / 100) * 100;
-      const pwBase = W ? winRate(left, A.r, W.furiten) : pWin(base.s, base.n, pBase, 6);
+      const pwBase = W ? winRate(left, A.r, W.furiten) : winBy(t => T.reachProb(base.s, base.n, A.U, t), base.s, 6);
       const evB = pwBase * basePts;
-      // 役作りの候補
+      // テンパイ止まり：テンパイまではそこそこ届くのに、和了れる見込みが低い
+      const stopOnly = (p, pw) => p >= 0.1 && pw < Math.max(0.03, p * 0.25);
+      const baseStop = !W && base.s > 0 && stopOnly(pBase, pwBase);
+      // 役作りの候補（作戦）。どれも、狙い目・自然につく・遠回り・点数は増えない・見込みなし のどれかに分ける
       const HAN = { 断么九: [1, 1], 平和: [1, 0], 役牌: [1, 1], 一盃口: [1, 0], 三色同順: [2, 1], 一気通貫: [2, 1], 混全帯么九: [2, 1], 七対子: [2, 0], 対々和: [2, 2], 三暗刻: [2, 2], 混一色: [3, 2], 清一色: [6, 5] };
       const plans = [];
       if (!inRiichi) for (const y of A.yaku) {
@@ -8068,6 +8124,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         let yh = hv[pc ? 0 : 1];
         if (y.name === '役牌' && y.shape && y.shape.sets && y.shape.sets[0]) { const yk = y.shape.sets[0][0]; yh = Math.max(1, (yk >= 31 ? 1 : 0) + (yk === v.seatWinds[me] ? 1 : 0) + (yk === v.roundWindKind ? 1 : 0)); }
         if (!yh) continue;
+        // 一緒につく役（その役の形のまま、同じ向聴で断么九・平和にもできるもの）。平和は門前だけ
+        const comp = (y.comp || []).filter(n => n !== '平和' || closed);
         const ds = Math.max(0, y.s - bs);
         let p = Number.isFinite(y.p) ? y.p : 0, pts, kind = 'est', pw;
         const d = after(y.cut);
@@ -8082,44 +8140,66 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
           p = 1; kind = 'tenpai';
           pw = winRate(tot, A.r, e.win.furiten);
         } else {
-          const fu = y.name === '七対子' ? 25 : y.name === '平和' ? 30 : y.name === '三暗刻' ? (closed ? 50 : 40) : y.name === '対々和' ? 40 : (pc ? 40 : 30);
-          const han = yh + (pc ? 1 : 0) + doraIn(d, drop) + redLeft(d, drop) + meldDora + (y.name === '役牌' ? 0 : meldYaku);
+          const fu = y.name === '七対子' ? 25 : (y.name === '平和' || comp.includes('平和')) ? 30 : y.name === '三暗刻' ? (closed ? 50 : 40) : y.name === '対々和' ? 40 : (pc ? 40 : 30);
+          const han = yh + comp.length + (pc ? 1 : 0) + doraIn(d, drop) + redLeft(d, drop) + meldDora + (y.name === '役牌' ? 0 : meldYaku);
           pts = pay(han, fu);
-          pw = pWin(y.s, y.u || 4, p, ['三暗刻', '対々和', '七対子'].includes(y.name) ? 4 : 6);
+          pw = winBy(y.pAt || (t => T.reachProb(y.s, y.u || 4, A.U, t)), y.s, ['三暗刻', '対々和', '七対子'].includes(y.name) ? 4 : 6);
         }
         const gain = pts - baseRound;
-        if (basePts > 0 && gain <= 0) continue;
-        if (ds > 2 || (ds > 0 && p < 0.02) || pw <= 0) continue;
         const breaks = A.must && y.cut != null && y.cut !== base.kind && breaksRun(c, y.cut);
         const furiten = (y.miss || []).filter(k => v.discardKinds.includes(k));
-        plans.push({ name: y.name, label: y.label, han: yh, ds, p, pw, pts, gain, cut: A.must ? y.cut : null, breaks, furiten, shape: y.shape, d, kind, ev: pw * pts, s: y.s });
+        plans.push({ name: y.name, label: y.label, comp, han: yh, ds, p, pw, pts, gain, cut: A.must ? y.cut : null, breaks, furiten, shape: y.shape, d, kind, ev: pw * pts, s: y.s, miss: y.miss || [] });
       }
-      const bestEv = plans.length ? Math.max(...plans.map(x => x.ev)) : 0;
+      // 見込みなし（3手以上戻る、またはテンパイまで3%未満）と、まっすぐ進めながら自然につく役
+      for (const x of plans) {
+        x.gone = x.kind !== 'tenpai' && (x.ds > 2 || x.p < 0.03);
+        x.natural = !x.gone && basePts > 0 && x.gain > 0 && x.ds === 0 && x.pw >= pwBase * 0.8;
+      }
+      // 比べる相手の「まっすぐ」は、自然につく役も入れた値打ちにする（そうしないと、遠い役が得に見えてしまう）
+      const nat = plans.filter(x => x.natural);
+      const bestNat = nat.length ? nat.reduce((a, b) => (b.ev > a.ev ? b : a)) : null;
+      const useNat = bestNat && bestNat.ev > evB;
+      const evS = useNat ? bestNat.ev : evB;
+      const sTxt = `まっすぐ（約${num(useNat ? bestNat.pts : baseRound)}点・和了りまで${pct(useNat ? bestNat.pw : pwBase)}）`;
+      const sPw = useNat ? bestNat.pw : pwBase;
+      const live = plans.filter(x => !x.gone);
+      const bestEv = live.length ? Math.max(...live.map(x => x.ev)) : 0;
+      const missT = x => (x.miss.length ? (x.miss.length <= 3 ? `${x.miss.map(KN).join('と')}が要ります` : `足りない牌が${x.miss.length}種類あります`) : '');
       for (const x of plans) {
         const cutT = x.cut != null ? `⟦${x.cut}⟧` : '';
         const g = `＋${num(x.gain)}点`;
-        if (basePts <= 0) {
-          x.mk = x.ev === bestEv ? '◎' : '△';
-          x.why = x.mk === '◎' ? `いまは役がないので、まず${x.name}をつけるのがいちばん見込みがあります。` : `${x.name}も役になりますが、届く見込みが${pct(x.p)}と低めです。`;
-        } else if (x.ds === 0 && x.pw >= pwBase * 0.8) {
-          x.mk = '○';
+        const odds = `テンパイまで${pct(x.p)}・和了りまで${pct(x.pw)}`;
+        const mt = missT(x);
+        x.stop = x.kind !== 'tenpai' && x.s > 0 && stopOnly(x.p, x.pw);
+        if (x.gone) {
+          x.mk = '✕'; x.tag = '見込みなし';
+          x.why = `${x.ds ? x.ds + '手戻りで、' : ''}テンパイまで届く見込みが${pct(x.p)}しかありません${mt ? '（' + mt + '）' : ''}。この作戦は見込みなしです。`;
+        } else if (basePts <= 0) {
+          x.mk = x.ev === bestEv ? '◎' : '△'; x.tag = x.mk === '◎' ? '狙い目' : '遠回り';
+          x.why = x.mk === '◎' ? `いまは役がないので、まず${x.name}をつけるのがいちばん見込みがあります（${odds}）。` : `${x.name}も役になりますが、${odds}と、ほかの役より見込みが低めです。`;
+        } else if (x.gain <= 0) {
+          x.mk = '－'; x.tag = '点数は増えない';
+          x.why = `${x.name}を狙っても、まっすぐ進めるより点数が増えません。`;
+        } else if (x.natural) {
+          x.mk = '○'; x.tag = '自然につく';
           x.why = x.kind === 'tenpai' ? `まっすぐと同じテンパイで、${cutT}を切れば${x.name}がつきます（${g}）。` : x.cut != null && x.cut !== base.kind ? `まっすぐと同じ速さで、${cutT}を切れば${x.name}がつきます（${g}）。` : `まっすぐ進めながら、${x.name}も自然につきます（${g}）。`;
-        } else if (x.ev >= evB * 1.1) {
-          x.mk = '◎';
-          x.why = x.ds === 0 ? `同じ向聴ですが、受け入れが減って見込みは${pct(pBase)}→${pct(x.p)}。それでも${g}なので、狙う価値があります。` : W ? `テンパイを崩して${x.ds}手戻っても${g}。残りツモ${A.r}回あるので、狙う価値があります。` : `${x.ds}手戻っても${g}。残りツモ${A.r}回あるので、狙う価値があります。`;
+        } else if (x.ev >= evS * 1.1) {
+          x.mk = '◎'; x.tag = '狙い目';
+          x.why = x.ds === 0 ? `同じ向聴ですが、受け入れが減って${odds}。それでも${g}なので、${sTxt}より得です。狙う価値があります。` : W ? `テンパイを崩して${x.ds}手戻っても${g}（${odds}）。${sTxt}より得なので、狙う価値があります。` : `${x.ds}手戻りで、${mt ? mt + '。' : ''}${odds}。届けば約${num(x.pts)}点で、${sTxt}より得なので、狙う価値があります。`;
         } else {
-          x.mk = '△';
-          if (W && x.s > 0) x.why = `いまのテンパイを崩して${x.ds}手戻るほどの点数の差（${g}）はありません。このテンパイで和了る方が得です。`;
-          else if (x.ds === 0) x.why = `同じ向聴ですが、受け入れが減って見込みが${pct(pBase)}→${pct(x.p)}に下がるので、まっすぐ進める方が得です。`;
-          else if (x.p < pBase * 0.5) x.why = `点数は増えますが、届く見込みが${pct(pBase)}→${pct(x.p)}に下がるので、まっすぐ進める方が得です。`;
-          else x.why = `${x.ds}手戻って${g}だけなので、${closed ? 'すぐ立直して、裏ドラやツモに期待する' : 'まっすぐ和了りに向かう'}方がよいでしょう。`;
+          x.mk = '△'; x.tag = '遠回り';
+          if (W && x.s > 0) x.why = `いまのテンパイを崩して${x.ds}手戻るほどの得はありません（${odds}）。このテンパイで和了る方が得です。`;
+          else if (x.ds === 0) x.why = `同じ向聴ですが、受け入れが減って和了りまでが${pct(sPw)}→${pct(x.pw)}に下がります。${sTxt}の方が得です。`;
+          else x.why = `${x.ds}手戻りで、${mt ? mt + '。' : ''}${odds}。届けば約${num(x.pts)}点ですが、${sTxt}の方が得です。`;
         }
+        if (x.stop && x.mk !== '✕') x.why += `テンパイまでは${pct(x.p)}届きますが、残りツモ${A.r}回では和了りまでは${pct(x.pw)}です（テンパイ止まりになりやすい）。`;
       }
-      const rank = { '◎': 0, '○': 1, '△': 2 };
-      plans.sort((a, b) => rank[a.mk] - rank[b.mk] || (a.mk === '○' ? b.gain - a.gain : b.ev - a.ev));
-      // ◎と○はすべて（4つまで）、△は点数の伸びが見込める上位2つまで
-      const good = plans.filter(x => x.mk !== '△'), weak = plans.filter(x => x.mk === '△');
-      const list = good.slice(0, 4).concat(weak.slice(0, Math.max(0, Math.min(2, 4 - good.length))));
+      const rank = { '◎': 0, '○': 1, '△': 2, '－': 3, '✕': 4 };
+      plans.sort((a, b) => rank[a.mk] - rank[b.mk] || (a.mk === '○' ? b.gain - a.gain : a.mk === '✕' ? (a.ds - b.ds || b.p - a.p) : b.ev - a.ev));
+      // ◎と○は4つまで、△は3つまで札にする。残り（△の5つめから・点数は増えない・見込みなし）は「ほかに考えた作戦」に1行ずつ
+      const good = plans.filter(x => x.mk === '◎' || x.mk === '○'), weak = plans.filter(x => x.mk === '△');
+      const list = good.slice(0, 4).concat(weak.slice(0, 3));
+      const rest = plans.filter(x => !list.includes(x));
       // おすすめの一言
       const top = list[0];
       let rec;
@@ -8134,7 +8214,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const bPts = W ? (!baseMax ? '・役なし' : baseMin === baseMax ? '・約' + num(baseMax) + '点' : '・約' + num(baseMin) + '〜' + num(baseMax) + '点') : basePts ? '・約' + num(baseRound) + '点' : '・役なし';
       let sum = inRiichi ? `立直中：待ち ${waits.map(KN).join('・')}` : `まっすぐ：${bTxt}${bPts}`;
       if (top && top.mk !== '△') sum += ` ／ ${top.mk}${top.name}（${top.ds ? top.ds + '手戻り' : top.kind === 'tenpai' ? '同じテンパイ' : '同じ速さ'}・＋${num(top.gain)}点）`;
-      A.plans = { base, bs, closed, inRiichi, W, basePts: baseRound, baseMin, baseMax, waits, left, pBase, pTsumo, ura, dora0, list, rec, sum, hidden: plans.length - list.length };
+      A.plans = { base, bs, closed, inRiichi, W, basePts: baseRound, baseMin, baseMax, waits, left, pBase, pwBase, baseStop, pTsumo, ura, dora0, list, rest, rec, sum };
       return A.plans;
     }
     planRecHTML(A, P) {
@@ -8144,8 +8224,9 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const b = P.base, me = A.seat;
       const title = P.inRiichi ? '立直中' : P.closed ? 'まっすぐ進めると（立直）' : 'まっすぐ進めると';
       const rows = [];
-      if (!P.W) rows.push(`${b.s}向聴・受け入れ${b.n}枚・残りツモ${A.r}回`, `テンパイまで届く見込み <b>${pct(P.pBase)}</b>`);
+      if (!P.W) rows.push(`${b.s}向聴・受け入れ${b.n}枚・残りツモ${A.r}回`, `テンパイまで届く見込み <b>${pct(P.pBase)}</b>・和了りまで <b>${pct(P.pwBase)}</b>`);
       else rows.push(`テンパイ・残りツモ${A.r}回`);
+      if (P.baseStop) rows.push(`<span class="plst">テンパイまでは届いても、和了れる見込みは低めです（テンパイ止まりになりやすい）。</span>`);
       if (P.W) {
         const range = !P.baseMax ? '和了れない形（役がないか、残りがない）' : P.baseMin === P.baseMax ? `約<b>${num(P.baseMax)}</b>点` : `約<b>${num(P.baseMin)}〜${num(P.baseMax)}</b>点`;
         const wt = P.waits.map(k => `<span class="it">${tile(k * 4 + 1)}</span>`).join('');
@@ -8179,15 +8260,25 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       };
       const cards = P.list.map(x => {
         const ds = x.ds ? `${x.ds}手戻り` : x.kind === 'tenpai' ? '同じくテンパイ' : 'まっすぐと同じ速さ';
-        const val = x.kind === 'tenpai' ? `テンパイ・約<b>${num(x.pts)}</b>点（＋${num(x.gain)}）` : `約<b>${num(x.pts)}</b>点（${P.basePts > 0 ? '＋' + num(x.gain) : 'いまは役なし'}）・届く見込み <b>${pct(x.p)}</b>`;
+        const val = x.kind === 'tenpai' ? `テンパイ・約<b>${num(x.pts)}</b>点（＋${num(x.gain)}）・和了りまで <b>${pct(x.pw)}</b>` : `約<b>${num(x.pts)}</b>点（${P.basePts > 0 ? '＋' + num(x.gain) : 'いまは役なし'}）・テンパイまで <b>${pct(x.p)}</b>・和了りまで <b>${pct(x.pw)}</b>`;
         const cut = x.cut != null && (x.cut !== P.base.kind || x.breaks) ? `<p class="plcut">狙うなら${it(x.cut)}を切る${x.breaks ? '（順子を崩す）' : ''}</p>` : '';
         const fr = x.furiten.length ? `<p class="plfr">${x.furiten.map(k => it(k)).join('')}はもう自分で切っているので、その牌で待つとフリテンです</p>` : '';
-        const cls = x.mk === '◎' ? 'pgo' : x.mk === '○' ? 'pok' : 'pno';
-        return `<div class="plc ${cls}"><div class="plh"><b class="mk">${x.mk}</b><b class="pn">${x.name}${x.label ? `<small>${x.label}</small>` : ''}<i>${x.han}翻</i></b><span class="pds">${ds}</span></div><p class="plv">${val}</p>${shapeHTML(x.shape, x.d)}${cut}${fr}<p class="plw">→ ${tkx(x.why)}</p></div>`;
+        const cls = x.mk === '◎' ? 'pgo' : x.mk === '○' ? 'pok' : x.mk === '✕' ? 'pxx' : 'pno';
+        const comp = x.comp && x.comp.length ? `<span class="pcp">＋${x.comp.join('・')}</span>` : '';
+        const tag = `<span class="vtg">${x.tag}</span>${x.stop ? '<span class="vtg vst">テンパイ止まり</span>' : ''}`;
+        return `<div class="plc ${cls}"><div class="plh"><b class="mk">${x.mk}</b>${tag}<b class="pn">${x.name}${x.label ? `<small>${x.label}</small>` : ''}<i>${x.han}翻</i></b>${comp}<span class="pds">${ds}</span></div><p class="plv">${val}</p>${shapeHTML(x.shape, x.d)}${cut}${fr}<p class="plw">→ ${tkx(x.why)}</p></div>`;
       }).join('');
+      // ほかに考えた作戦（札にしなかったもの）を1行ずつ。初心者が思いつく作戦が、遠回りなのか見込みなしなのかが分かるように
+      const others = (P.rest || []).length ? `<div class="plos"><p class="plot">ほかに考えた作戦</p><ul>${P.rest.map(x => {
+        const nm = `${x.name}${x.label ? `（${x.label}）` : ''}${x.comp && x.comp.length ? `＋${x.comp.join('・')}` : ''}`;
+        const ds = x.ds ? `${x.ds}手戻り` : '同じ速さ';
+        const val = x.mk === '－' ? '' : `・テンパイまで${pct(x.p)}・和了りまで${pct(x.pw)}${x.mk === '△' ? `・約${num(x.pts)}点` : ''}`;
+        const cls = x.mk === '✕' ? 'pxx' : 'pno';
+        return `<li class="${cls}"><b class="mk">${x.mk}</b><span class="vtg">${x.tag}</span>${x.stop && x.mk !== '✕' ? '<span class="vtg vst">テンパイ止まり</span>' : ''}<span class="plon">${nm}</span><span class="plod">${ds}${val}</span></li>`;
+      }).join('')}</ul></div>` : '';
       const empty = '<p class="note">いまの形から、点数が上がる役作りは見当たりません。まっすぐ進めましょう。</p>';
-      const note = `<p class="note">◎狙う価値あり　○まっすぐ進めながらつく　△まっすぐの方が得。点数はロンの目安（符はおおよそ。一発・裏ドラは数えていません）、見込みは残りツモ${A.r}回のうちに、その役の形でテンパイまで届く目安です（自分のツモだけで計算）。薄い牌は、まだ足りない牌です。${P.hidden > 0 ? `ほかに${P.hidden}つの候補は省いています。` : ''}</p>`;
-      return `<div class="blk plcs"><h3>役作りの候補</h3>${cards || empty}${note}</div>`;
+      const note = `<p class="note">◎狙い目（狙う価値あり）　○自然につく（まっすぐ進めながらつく）　△遠回り（まっすぐの方が得）　✕見込みなし。「テンパイ止まり」は、テンパイまでは届いても和了れる見込みが低いものです。点数はロンの目安で、一緒につく役（断么九・平和）も足しています（符はおおよそ。一発・裏ドラは数えていません）。「テンパイまで」は残りツモ${A.r}回のうちにその役の形でテンパイまで届く目安（自分のツモだけで計算）、「和了りまで」はそのあと和了れるところまで行く目安（ロンも入れて計算）です。薄い牌は、まだ足りない牌です。</p>`;
+      return `<div class="blk plcs"><h3>役作りの候補</h3>${cards || (P.rest && P.rest.length ? '' : empty)}${others}${note}</div>`;
     }
     // 役ごとに「狙うなら何を切るか」「ふだんより何向聴遠くなるか」「受け入れの変わり方」「その役の翻」
     aimRows(A) {
