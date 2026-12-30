@@ -156,14 +156,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 .hti>span:last-child{min-width:0}
 .tk h4.hti{margin:2px 0 6px;font-size:17px;font-weight:700;color:var(--acc)}
 p.cmp.hti{margin:8px 0 4px}
-/* おすすめの横の「次点」 */
+/* 見出しの行と、おすすめ・次点をくらべる表 */
 .recrow{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;margin:0 0 6px}
 .recrow h3,.recrow h4{margin:0!important}
-.alts{display:flex;align-items:center;gap:10px;--s:max(28px,calc(var(--hw)*.62))}
-.altl{font-size:13px;font-weight:700;color:var(--mute)}
-.alt{display:flex;align-items:center;gap:6px}
-.alt small{display:flex;flex-direction:column;font-size:13px;line-height:1.25;color:var(--mute)}
-.alt small b{color:var(--ink);font-size:14px}
+.cand{width:100%;border-collapse:collapse;margin:2px 0 4px;--s:max(30px,calc(var(--hw)*.66))}
+.cand thead th{padding:2px 6px;font-size:13px;font-weight:400;color:var(--mute);text-align:left}
+.cand tbody th,.cand tbody td{padding:7px 6px;border-top:1px solid rgba(255,255,255,.14);font-size:16px;text-align:left;vertical-align:middle;white-space:nowrap}
+.cand tbody th{font-weight:700}
+.cand tbody th>span{display:flex;align-items:center;gap:8px}
+.cand tbody th small{display:block;font-size:12px;font-weight:400;line-height:1.2;color:var(--mute)}
+.cand tbody td b{font:900 22px/1 var(--serif);margin-right:1px}
+.cand tbody td small{margin-left:6px;font-size:12px;color:var(--mute)}
+.cand .pick{background:rgba(255,211,64,.14)}
+.cand .pick th,.cand .pick th small,.cand .pick td b{color:var(--acc)}
+.cand .pick th{font-size:18px}
+.sh.nob{justify-content:flex-end}
 .tk p{margin:4px 0}
 .tk ul{margin:4px 0;padding-left:1.2em}
 .tk li{margin:2px 0}
@@ -6640,16 +6647,50 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   const fmtPay = (res, tsumo) => !res ? '役なし' : tsumo ? (res.pay.all ? num(res.pay.each) + 'オール' : num(res.pay.other) + '・' + num(res.pay.dealer)) : num(res.pay.ron);
   // 和了りの点数の大きさ（くらべる用）：ロンの点数。ロンできないときはツモの合計の半分
   const winPts = (x, furiten) => (!furiten && x.ron ? x.ron.pay.total : x.tsumo ? x.tsumo.pay.total * 0.5 : 0);
-  // おすすめの次に良い切り方（2つまで）。順番は、おすすめを決めるときと同じ
-  const altsHTML = A => {
+  // おすすめと次点（2つまで）。順番は、おすすめを決めるときと同じ
+  const altsOf = A => {
     const seen = new Set([A.best.kind]), alts = [];
     for (const e of A.ev.slice().sort(cmpEv)) {
       if (seen.has(e.kind)) continue;
       seen.add(e.kind); alts.push(e);
       if (alts.length >= 2) break;
     }
-    if (!alts.length) return '';
-    return `<div class="alts"><span class="altl">次点</span>${alts.map(e => `<span class="alt">${tile(e.kind * 4 + 1)}<small><b>${MJ.kindName(e.kind)}</b>${e.s <= 0 ? 'テンパイ' : e.s + '向聴'}・${e.n}枚</small></span>`).join('')}</div>`;
+    return alts;
+  };
+  // おすすめと次点のちがい（くらべる表の下に出すひとこと）
+  const altWhy = (A, e) => {
+    const b = A.best, nb = MJ.kindName(b.kind), ne = MJ.kindName(e.kind);
+    if (e.s > b.s) return `${ne}を切ると、${nb}を切るより${e.s - b.s}手遠くなります（${e.s}向聴）。`;
+    const d = b.n - e.n;
+    if (b.s <= 0) {
+      if (d > 0) return `${ne}より、待ちが${d}枚多く残っています。`;
+      return d < 0 ? `待ちは${ne}を切るほうが${-d}枚多いですが、点数も合わせてくらべると${nb}が上です。` : `${ne}と待ちの枚数は同じです。点数も合わせてくらべて、${nb}を上にしています。`;
+    }
+    const near = Math.abs(d) <= Math.max(2, b.n * 0.05);
+    const left = x => Math.max(0, 4 - A.vis[x]);
+    const list = ks => ks.slice(0, 3).map(x => `⟦${x}⟧${left(x)}枚`).join('・') + (ks.length > 3 ? 'など' : '');
+    if (d > 0) {
+      const mine = b.waits.filter(x => !e.waits.includes(x) && left(x) > 0), other = e.waits.filter(x => !b.waits.includes(x) && left(x) > 0);
+      let t = `${ne}より${d}枚多い${near ? 'だけで、ほぼ互角です' : 'ので、手が早く進みます'}。`;
+      if (mine.length) t += `${nb}を切ったときだけ役立つ牌は${list(mine)}`;
+      if (mine.length && other.length) t += `、${ne}を切ったときだけ役立つ牌は${list(other)}`;
+      return t + (mine.length ? 'です。' : '');
+    }
+    const kw = T.keepWhy(A.v, e.kind, A.c, A.rc.plan);
+    const cnt = d === 0 ? `${ne}と枚数は同じです` : `枚数は${ne}を切るほうが${-d}枚多いです`;
+    if (/^ドラ|^役牌の対子/.test(kw)) return `${cnt}${d === 0 ? '。' : 'が、'}${ne}は${kw}なので残します。`;
+    if (A.rc.sanshoku && A.rc.sanshoku.has(e.kind) && !A.rc.sanshoku.has(b.kind)) return `${cnt}${d === 0 ? '。' : 'が、'}${ne}は三色の形に使えるので残します。`;
+    const bw = T.keepWhy(A.v, b.kind, A.c, A.rc.plan);
+    if (recScore(b) - recScore(e) > 0.01 && /字牌|端の牌|1枚だけの役牌|使えない/.test(bw) && !/ドラ|対子/.test(bw)) return `${cnt}${d === 0 ? '。' : 'が、'}${nb}は${bw}なので先に切ります。`;
+    if (recScore(b) - recScore(e) > 0.01) return `${cnt}${d === 0 ? '。' : 'が、'}${ne}のほうが、残しておくと役立ちやすい牌です。`;
+    return b.danger < e.danger - 0.002 ? `${cnt}。${nb}のほうが放銃しにくい牌です。` : `${cnt}。どちらを切っても、ほとんど変わりません。`;
+  };
+  // おすすめと次点を、同じ形で縦に並べてくらべる表
+  const candHTML = A => {
+    const alts = altsOf(A), ten = A.best.s <= 0;
+    const row = (e, i) => `<tr${i ? '' : ' class="pick"'}><th scope="row"><span>${tile(e.kind * 4 + 1)}<span><small>${i ? '次点' : 'おすすめ'}</small>${MJ.kindName(e.kind)}</span></span></th><td>${e.s < 0 ? '和了の形' : e.s === 0 ? 'テンパイ' : e.s + '向聴'}</td><td><b>${e.n}</b>枚<small>${e.waits.length}種</small></td></tr>`;
+    return `<table class="cand"><thead><tr><th scope="col">切る牌</th><th scope="col">切ったあと</th><th scope="col">${ten ? '待ち' : '有効牌'}の残り</th></tr></thead><tbody>${[A.best, ...alts].map(row).join('')}</tbody></table>`
+      + (alts.length ? `<ul class="why candw">${alts.map(e => `<li>${tkx(altWhy(A, e))}</li>`).join('')}</ul>` : '');
   };
   function meldHTML(m, owner) {
     if (m.type === 'ankan') return `<span class="meld">${tile(null)}${tile(m.tiles[1])}${tile(m.tiles[2])}${tile(null)}</span>`;
@@ -7837,14 +7878,15 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     ukHTML(A, tgt) {
       const s = tgt.s;
       const uk = tgt.waits.map(x => `<span class="uk">${tile(x * 4 + 1)}<b>×${Math.max(0, 4 - A.vis[x])}</b></span>`).join('');
+      const cut = A.must && tgt.kind != null ? MJ.kindName(tgt.kind) + 'を切ったあとの' : '';
       let h = '';
       if (s === 0) {
-        h += `<p class="lead">待ち：${tgt.waits.length}種・残り${tgt.n}枚</p>${tgt.win ? this.waitValues(tgt.win) : `<div class="uks">${uk}</div>`}`;
+        h += `<p class="lead">${cut}待ち：${tgt.waits.length}種・残り${tgt.n}枚</p>${tgt.win ? this.waitValues(tgt.win) : `<div class="uks">${uk}</div>`}`;
         h += bar('ツモで和了れる確率（残りツモ' + A.r + '回）', T.pWithin(tgt.n, A.U, A.r));
         h += this.waitNotes(A, tgt);
       } else if (s > 0) {
         // テンパイするまでは、有効牌と確率を1行にたたむ（押すと開く。開いたままにした状態は覚えておく）
-        h += `<details class="ukd"${this.ukOpen ? ' open' : ''}><summary>有効牌：${tgt.waits.length}種・残り${tgt.n}枚</summary><div class="uks">${uk}</div>`;
+        h += `<details class="ukd"${this.ukOpen ? ' open' : ''}><summary>${cut}有効牌：${tgt.waits.length}種・残り${tgt.n}枚</summary><div class="uks">${uk}</div>`;
         h += bar('次のツモで引く確率', A.U ? tgt.n / A.U : 0);
         h += bar('残りツモ' + A.r + '回のうちに引く確率', T.pWithin(tgt.n, A.U, A.r));
         h += '</details>';
@@ -7868,8 +7910,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         tgt = t.e; selId = t.id;
         title = th3(tgt.kind, (selId != null ? '' : 'おすすめ：') + MJ.kindName(tgt.kind) + 'を切ると');
       } else { tgt = A.cur; title = '<h3>いまの手</h3>'; }
-      if (A.must && selId == null) title = `<div class="recrow">${title}${altsHTML(A)}</div>`;
-      let h = `${title}<div class="sh"><b>${this.shTxt(tgt.s)}</b><span class="shr"><span class="rtm">残りツモ <b>${A.r}</b>回</span><span>見えていない牌 ${A.U}枚</span></span></div>`;
+      const cmp = A.must && selId == null;
+      let h = `${cmp ? candHTML(A) : title}<div class="sh${cmp ? ' nob' : ''}">${cmp ? '' : `<b>${this.shTxt(tgt.s)}</b>`}<span class="shr"><span class="rtm">残りツモ <b>${A.r}</b>回</span><span>見えていない牌 ${A.U}枚</span></span></div>`;
       if (A.must && selId == null) h += recWhy(A.v, A);
       h += this.ukHTML(A, tgt);
       if (selId != null) {
@@ -7886,8 +7928,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       const s = A.seat, P = this.g.players[s], nm = this.nm(s);
       const tgt = A.must ? A.best : A.cur;
       let h = `<h3>${nm}の手牌</h3><div class="ch cpuh">${A.v.hand.map(id => tile(id)).join('')}${P.melds.length ? '<span class="gap"></span>' + P.melds.map(m => meldHTML(m, s)).join('') : ''}</div>`;
-      if (A.must) h += `<div class="recrow">${th3(tgt.kind, 'おすすめ：' + MJ.kindName(tgt.kind) + 'を切ると').replace('<h3', '<h4').replace('</h3>', '</h4>')}${altsHTML(A)}</div>`;
-      h += `<div class="sh"><b>${this.shTxt(tgt.s)}</b><span>残りツモ ${A.r}回<br>${nm}から見えていない牌 ${A.U}枚</span></div>`;
+      if (A.must) h += candHTML(A);
+      h += `<div class="sh${A.must ? ' nob' : ''}">${A.must ? '' : `<b>${this.shTxt(tgt.s)}</b>`}<span>残りツモ ${A.r}回<br>${nm}から見えていない牌 ${A.U}枚</span></div>`;
       if (A.must) h += `<p class="note">いま${nm}の番です。数字は、有効牌がいちばん多い切り方の場合です。</p>`;
       h += this.ukHTML(A, tgt);
       if (P.riichi) h += '<p class="ok">立直中です。和了り牌以外は、引いた牌をそのまま切ります。</p>';
