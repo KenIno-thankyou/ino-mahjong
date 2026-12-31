@@ -596,6 +596,28 @@ details.sec[open]>summary{margin-bottom:8px}
 /* 流局の画面：テンパイの手牌を少し大きく */
 .rr2 .rh2{--s:calc(var(--rw)*1.2)}
 
+/* 縦向きの卓の画面（2026年12月31日）：手牌がいつも同じ場所に出るように止める
+   ・ページ全体は動かさず、卓の枠（#board）の中だけを動かす（iPhoneでブラウザの帯が出入りして、画面の高さが変わらないように）
+   ・高さは、ブラウザの帯が出ている時の画面の高さ（100svh）で止める
+   ・手牌の帯は枠の下に置き、手牌（2段分）と、その下のおすすめ欄の高さを決めておく
+   ・卓の画面ではおすすめ欄は出さないが、同じ高さの空きを取って、思考の画面と手牌の位置をそろえる
+   ・ストーリーのイベントの帯は、卓の画面ではその空きに出す（手牌の上に出すと、河が手牌の帯に隠れるため） */
+@media not all and (orientation:landscape) and (max-height:600px){
+  html.ingame,html.ingame body{overflow:hidden;overscroll-behavior:none}
+  html.ingame #app{height:100vh;height:100svh;min-height:0}
+  html.ingame #board{min-height:0;overflow-y:auto;overscroll-behavior:none}
+  html.ingame #play,html.ingame #think{flex:1 0 auto}
+  html.ingame #board.v-play #dock{flex:none}
+  html.ingame #hand,html.ingame #board.v-play #hand{flex:none;height:var(--hh,calc(var(--hw)*8/3 + 8px))}
+  html.ingame #advbar{display:block;height:70px;margin-top:6px;overflow:hidden}
+  html.ingame #board.v-play #advbar{visibility:hidden}
+  html.ingame #advbar .abx{max-height:58px;overflow:hidden}
+  html.ingame #advbar .ab1,html.ingame #advbar .ab2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  html.ingame #advbar .ab1{line-height:20px}
+  html.ingame #advbar .ab2{line-height:18px}
+  html.ingame #board.v-play #evbar{position:absolute;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom,0px));height:70px;margin:0;align-content:flex-start;align-items:flex-start;overflow:hidden}
+}
+
 /* 横向き（高さの低い画面）：左に河4つ、右に上の帯と自分の手牌を並べる */
 @media (orientation:landscape) and (max-height:600px){
   #app{max-width:1000px}
@@ -6725,6 +6747,10 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       this.sheet = new MJ.SettingsSheet(this);
       this.recSheet = new MJ.StatsSheet();
       addEventListener('resize', () => { this.fit(); if (this.g && this.g.players) this.render(); });
+      // 卓の画面が出ている間は <html> に ingame を付ける（縦向きでは、ページ全体を動かさず卓の枠の中だけを動かして、手牌の位置を止める。style.css）
+      const syncGame = () => document.documentElement.classList.toggle('ingame', !$('#board').hidden);
+      new MutationObserver(syncGame).observe($('#board'), { attributes: true, attributeFilter: ['hidden'] });
+      syncGame();
       $('#hand').addEventListener('click', e => this.onHand(e));
       $('#acts').addEventListener('click', e => this.onAct(e));
       $('#start').addEventListener('click', () => this.newGame());
@@ -6745,6 +6771,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         this.tab = b.dataset.tab;
         scrollTo(0, 0);
         $('#think').scrollTop = 0;
+        $('#board').scrollTop = 0;
         this.render();
       });
       // 自分で画面を動かしたら、立直した人の欄への自動の送りはやめる
@@ -6899,16 +6926,20 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     isLand() { return !!(window.matchMedia && matchMedia('(orientation: landscape) and (max-height: 600px)').matches); }
     fit() {
       const VW = document.documentElement.clientWidth || innerWidth;
-      const H = document.documentElement.clientHeight || innerHeight;
       const land = this.isLand();
+      // 縦向きの卓は、ブラウザの帯が出ている時の画面の高さ（style.css の 100svh）に合わせて止めるので、その高さで決める
+      const H = (!land && this.svh()) || document.documentElement.clientHeight || innerHeight;
       // W は「1列ぶんの幅（左右の余白16pxを含む）」。横向きでは、左右の列それぞれの幅
       const W = land ? Math.floor((Math.min(VW, 1000) - 16 - 8) / 2) + 16 : Math.min(VW, 480);
       const set = (n, v) => document.documentElement.style.setProperty(n, Math.max(10, v) + 'px');
       // 横向きでは、右の列の高さ（上の帯・自分の欄を除いた残り）に手牌2段が収まるようにもする
       const hw = Math.min(58, Math.floor((W - 32) / 7.4), land ? Math.floor(((H - 8 - 62 - 62 - 10 - 4) * 3) / 8) : 99);
       set('--hw', hw);
+      // 縦向きの卓の手牌の枠の高さ（2段分）。端数が出ると、思考の画面で1pxずれることがあるので、切り上げた整数にする
+      set('--hh', Math.ceil((2 * hw * 4) / 3) + 8);
       // 河の牌は、横幅と、画面の高さ（上の帯・あなたの手牌を除いた残り）の両方に収まる大きさに
-      const fixed = land ? 8 + 2 * 37 + 6 + 8 : 8 + 58 + 3 + 2 * 37 + 6 + (64 + 4 + (2 * hw * 4) / 3 + 4 + 6);
+      // 縦向きの最後の 76 は、手牌の下のおすすめ欄（卓の画面では同じ高さの空き）：高さ70＋上の間6
+      const fixed = land ? 8 + 2 * 37 + 6 + 8 : 8 + 58 + 3 + 2 * 37 + 6 + (64 + 4 + (2 * hw * 4) / 3 + 4 + 6) + 76;
       set('--pw', Math.max(20, Math.min(34, Math.floor(((W - 22) / 2 - 12) / 6), Math.floor((H - fixed) / 8))));
       set('--bw', Math.min(22, Math.floor((W - 160) / 14.4)));
       set('--om', Math.min(26, Math.floor((W - 160) / 14.4) + 5));
@@ -6916,6 +6947,17 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       set('--rw', Math.min(28, Math.floor((W - 64) / 15.3)));
       // 守りの思考の大きな河（6枚ずつ並べ、立直の横向きの牌も入る幅）
       set('--rv', Math.min(40, Math.floor((W - 90) / 6.4)));
+    }
+    // ブラウザの帯が出ている時の画面の高さ（100svh）。測れないブラウザでは 0
+    svh() {
+      let p = this.svhProbe;
+      if (!p) {
+        p = this.svhProbe = document.createElement('div');
+        p.setAttribute('aria-hidden', 'true');
+        p.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+        document.body.appendChild(p);
+      }
+      return p.offsetHeight;
     }
     newGame(resume, castKeys, gs, opts) {
       opts = opts || {};
@@ -7670,11 +7712,14 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (th.scrollHeight > th.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(th).overflowY)) {
         return { el: th, get: () => th.scrollTop, top: () => th.getBoundingClientRect().top, h: () => th.clientHeight, to: (y, smooth) => th.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' }) };
       }
-      // 縦向き：下に張り付いた手牌の帯の上までが、読める広さ
-      const dock = $('#dock');
+      // 縦向き：卓の枠（#board）の中を動かす。下に張り付いた手牌の帯の上までが、読める広さ
+      const dock = $('#dock'), bd = $('#board');
+      if (bd && /auto|scroll/.test(getComputedStyle(bd).overflowY)) {
+        return { el: bd, get: () => bd.scrollTop, top: () => bd.getBoundingClientRect().top, h: () => (dock ? dock.getBoundingClientRect().top : innerHeight) - bd.getBoundingClientRect().top, to: (y, smooth) => bd.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' }) };
+      }
       return { el: null, get: () => window.scrollY, top: () => 0, h: () => (dock ? dock.getBoundingClientRect().top : innerHeight), to: (y, smooth) => window.scrollTo({ top: Math.max(0, y), behavior: smooth ? 'smooth' : 'auto' }) };
     }
-    scrollThinkTo(y) { window.scrollTo(0, y); $('#think').scrollTop = y; }
+    scrollThinkTo(y) { window.scrollTo(0, y); $('#think').scrollTop = y; $('#board').scrollTop = y; }
     // 読む場所の目印：欄・人ごとの欄の中の段落や項目にも、描き直しても同じになる名前を付ける
     tagAnchors() {
       const n = new Map();
@@ -8569,7 +8614,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         l.push(`いまの手：${this.shTxt(A.cur.s)}${A.cur.s > 0 ? '・有効牌' + A.cur.n + '枚' : A.cur.s === 0 ? '・待ち ' + A.cur.waits.map(KN).join('・') : ''}`);
         l.push('相手の番です');
       }
-      return l.slice(0, 2).map((x, i) => `<p class="${i ? 'ab2' : 'ab1'}">${x}</p>`).join('');
+      return l.length ? `<div class="abx">${l.slice(0, 2).map((x, i) => `<p class="${i ? 'ab2' : 'ab1'}">${x}</p>`).join('')}</div>` : '';
     }
     // テンパイしたとき：立直とダマのどちらがよいか（点数は裏ドラ・一発を数えない目安）
     riichiAdvice(A, b) {
