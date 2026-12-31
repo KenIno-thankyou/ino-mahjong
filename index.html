@@ -7482,7 +7482,16 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (ab) ab.innerHTML = this.tab === 'think' ? this.advBarHTML() : '';
       this.renderEvBar();
       if (this.tab === 'think') this.renderThink();
+      this.liftPonds();
       this.flashT = false;
+    }
+    // 縦向きの卓の画面：ボタンが2段になって名前の帯が上に伸びた間だけ、伸びた分、河と上の帯を上へずらして、河が手牌の帯に隠れないようにする（手牌は動かさない）
+    liftPonds() {
+      const bd = $('#board'), mb = $('#mebar'), me = $('#me');
+      if (this.tab === 'think' || !bd || !mb || !me || !/auto|scroll/.test(getComputedStyle(bd).overflowY)) return;
+      const cs = getComputedStyle(mb);
+      const base = Math.max(parseFloat(cs.minHeight) || 0, me.offsetHeight + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0));
+      bd.scrollTop = Math.max(0, Math.round(mb.offsetHeight - base));
     }
     // ---- ストーリーの卓：イベントの帯（菊池の依頼・走れメロスの時計・蜘蛛の糸・猫） ----
     renderEvBar() {
