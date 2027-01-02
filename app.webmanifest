@@ -1,0 +1,25 @@
+{
+ "id": "/ino-mahjong/",
+ "name": "いの麻雀",
+ "short_name": "いの麻雀",
+ "lang": "ja",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#A82A3E",
+ "theme_color": "#A82A3E",
+ "icons": [
+  {
+   "src": "icon-maru.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "icon-maru.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
