@@ -3148,8 +3148,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   MJ.LUCK_NAMES = { deal: '放銃を止めた', riichi: '立直中のツモを入れ替えた', redraw: '有効牌の引き直し' };
 
   const BGM_SONG = [['off', 'なし'], ['taiko', '和太鼓'], ['chuka', '中華風'], ['file', '自分の曲']];
-  const BGM_ENV = [['water', '水の音'], ['fire', '火の音'], ['birds', '鳥の声']];
-  const BGM = BGM_SONG.concat(BGM_ENV);
+  const BGM = BGM_SONG;
   const defaults = () => ({
     v: 5,
     rules: { length: 'tonnan', startScore: 25000, aka: true, kuitan: true, ura: true, tobi: true, hakoshita: false, tobiPrize: 0, uma: '10-20', oka: true, kiriage: false, agariYame: true },
@@ -3189,7 +3188,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (saved && (saved.v | 0) < 2) {
         const L = saved.luck || {};
         if ((L.kan == null || L.kan === 1) && (L.ryoma == null || L.ryoma === 1)) { S.luck.kan = 2; S.luck.ryoma = 0; }
-        S.sound.bgm = { wa: 'taiko', jazz: 'chuka', calm: 'water' }[S.sound.bgm] || S.sound.bgm;
+        S.sound.bgm = { wa: 'taiko', jazz: 'chuka' }[S.sound.bgm] || S.sound.bgm;
       }
       // 2026年12月、ラッキーのはじめの回数を変えた。前のはじめの回数（または強敵モード）のままなら、新しい回数にそろえる
       if (saved && (saved.v | 0) < 3) {
@@ -3210,7 +3209,6 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       // 2026年12月25日、ラッキーのはじめの確率を70%から60%に下げた。前のはじめの値のままなら、新しい値にそろえる
       if (saved && (saved.v | 0) < 5 && saved.luckRate === 0.7) S.luckRate = 0.6;
       S.v = 5;
-      if (S.sound.bgm === 'nature') S.sound.bgm = 'water';
       if (!BGM.some(([k]) => k === S.sound.bgm)) S.sound.bgm = 'off';
       S.off = S.off.filter(n => MJ.YAKU_GROUPS.some(([, l]) => l.includes(n)));
       S.seats = [0, 1, 2].map(i => (S.seats[i] && (S.seats[i] === 'auto' || MJ.charOf(S.seats[i])) ? S.seats[i] : 'auto'));
@@ -3345,14 +3343,12 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
         <p class="note">漫符（汗・びっくり・キラキラなど）で気持ちを表します。菊池はポーカーフェイスなので出しません。にぎやか：配牌のよしあし、捨てた牌をまた引いたとき、早い立直への驚き、立直した人に危ない牌やドラを切ったときなどにも出ます。ひかえめ：満貫以上の和了・放銃と、最下位に落ちたとき（と、その次の局の始め）だけ出ます。</p></section>`;
       h += `<section class="ss"><h3>音</h3>
         ${this.row('音楽', this.seg('sound.bgm', BGM_SONG, snd.bgm, 'wrap two'), true)}
-        ${this.row('環境音', this.seg('sound.bgm', BGM_ENV, snd.bgm, 'wrap'), true)}
         ${snd.bgm === 'file' ? `<label class="filebtn"><input type="file" accept="audio/*" data-file="1"><span>曲のファイルを選ぶ</span></label><p class="note">${fname ? '選んだ曲：' + esc(fname) : 'まだ選んでいません'}</p>` : ''}
         ${this.row('音楽の音量', `<input type="range" min="0" max="1" step="0.05" value="${snd.bgmVol}" data-range="sound.bgmVol" aria-label="音楽の音量">`)}
         ${this.row('効果音', this.seg('sound.se', [['off', 'なし'], ['wood', '木の音'], ['beep', '電子音']], snd.se))}
         ${this.row('効果音の音量', `<input type="range" min="0" max="1" step="0.05" value="${snd.seVol}" data-range="sound.seVol" aria-label="効果音の音量">`)}
         <p class="note">iPhoneでは、マナーモードのときに音が出ないことがあります。自分の曲は、ページを開き直すと選び直しが必要です。</p>
-        <p class="note">iPhoneでは、音楽の音量は本体の音量ボタンで調節してください。</p>
-        <p class="note">曲：和太鼓「tsudzumi-japan3」（楽曲提供 SHW　shw.in）、中華風「仙境の盾」（作曲 南雲莉翠）。環境音：水の音は Sound Art of Nature、火の音と鳥の声は Nature Sounds nagomi の動画から切り出し。</p></section>`;
+        <p class="note">曲：和太鼓「tsudzumi-japan3」（楽曲提供 SHW　shw.in）、中華風「仙境の盾」（作曲 南雲莉翠）。</p></section>`;
 
       // ラッキー（隠し設定）
       if (S.luckOpen) {
@@ -3507,8 +3503,8 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   MJ.SettingsSheet = SettingsSheet;
 })(globalThis.MJ = globalThis.MJ || {});
 
-/* ===== 音（曲・環境音・効果音） ===== */
-// 曲と環境音は音声ファイルを流す。効果音だけは、その場で音を作る
+/* ===== 音（曲・効果音） ===== */
+// 曲は音声ファイルを流す。効果音だけは、その場で音を作る
 // 音声ファイルは、ブラウザの決まりで「タップしたその瞬間」に鳴らし始めないと止められてしまうので、
 // タップの処理の中で、すぐに再生を始める
 (function (MJ) {
@@ -3585,9 +3581,12 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     } catch (e) { /* 音が出なくても遊べる */ }
   };
 
-  // ---- 曲と環境音（音声ファイル） ----
+  // ---- 曲（音声ファイル） ----
+  // iPhone・iPad は音声の部品の音量を変えられない決まりなので、効果音と同じ通り道（Web Audio）に曲を通して音量を変える
+  const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const gains = {};  // 名前 → 曲の音量のつまみ（iPhone・iPad だけ）
   // 公開ページでは横に置いた bgm フォルダのファイル、まとめ版（1ファイル版）ではページの中に入れたデータを使う
-  const TRACKS = { taiko: 'bgm/taiko.mp3', chuka: 'bgm/chuka.mp3', water: 'bgm/water.mp3', fire: 'bgm/fire.mp3', birds: 'bgm/birds.mp3' };
+  const TRACKS = { taiko: 'bgm/taiko.mp3', chuka: 'bgm/chuka.mp3' };
   const media = {};  // 名前 → 音声の部品
   // まとめ版：ページの中の文字（base64）を音声データに戻す
   function inlineURL(name) {
@@ -3606,13 +3605,20 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
     const el = new Audio();
     el.loop = true; el.preload = 'auto'; el.src = src;
     el.volume = vol();
+    if (IOS && init()) {
+      try {
+        const g = ctx.createGain(); g.gain.value = vol();
+        ctx.createMediaElementSource(el).connect(g); g.connect(ctx.destination);
+        gains[name] = g; el.volume = 1;
+      } catch (e) { /* 通り道を作れない時は、そのまま鳴らす */ }
+    }
     media[name] = el;
     return el;
   }
   const vol = () => Math.max(0, Math.min(1, st().bgmVol));
   function applyVol() {
     if (seBus) seBus.gain.value = st().seVol * 0.9;
-    for (const k in media) media[k].volume = vol();
+    for (const k in media) if (gains[k]) gains[k].gain.value = vol(); else media[k].volume = vol();
   }
   // 今の設定どおりに曲を鳴らす（タップの処理の中から呼ぶと、その場で鳴り始める）
   S.applyBgm = () => {
@@ -3627,9 +3633,10 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
   // 画面へのタップのたびに呼ぶ：効果音の準備と、止まっている曲の再生
   S.unlock = () => {
     const s = st();
-    if (s.se !== 'off') {
+    if (s.se !== 'off' || (IOS && s.bgm !== 'off')) {
+      try { if (IOS && navigator.audioSession) navigator.audioSession.type = s.bgm !== 'off' ? 'playback' : 'auto'; } catch (e) { /* なくても鳴る */ }
       const c = init();
-      if (c && c.state === 'suspended') c.resume().catch(() => {});
+      if (c && c.state !== 'running') c.resume().catch(() => {});
     }
     S.applyBgm();
   };
@@ -3642,7 +3649,7 @@ globalThis.MJ = globalThis.MJ || {}; MJ.STORY_ON = true;
       if (fileURL) URL.revokeObjectURL(fileURL);
       fileURL = URL.createObjectURL(file);
       fileName = file.name;
-      if (media.file) { media.file.pause(); delete media.file; }
+      if (media.file) { media.file.pause(); delete media.file; delete gains.file; }
       S.unlock();
     } catch (e) { fileName = ''; }
   };
